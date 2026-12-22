@@ -57,6 +57,7 @@ jobs:
           --health-retries=20
     env:
       DB_CONNECTION: mysql
+      EXPECTED_DB_DRIVER: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_DATABASE: billing_ci
@@ -97,6 +98,7 @@ jobs:
           --health-retries=20
     env:
       DB_CONNECTION: pgsql
+      EXPECTED_DB_DRIVER: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
       DB_DATABASE: billing_ci
