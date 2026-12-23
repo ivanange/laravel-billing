@@ -3,11 +3,11 @@
 ## 1. Contract
 
 - [x] 1.1 Add the two capability interfaces and their data objects
-- [ ] 1.2 Tell in-person payments apart from online ones on the payment model
+- [x] 1.2 Tell in-person payments apart from online ones on the payment model
 
 ## 2. Flow
 
-- [ ] 2.1 Share the checkout checks, pending payment and start failure between online and in-person checkout
+- [x] 2.1 Share the checkout checks, pending payment and start failure between online and in-person checkout
 - [ ] 2.2 Add the in-person service: open device, start, refresh, cancel
 - [ ] 2.3 Record a cancelled payment with its own reason, translated in English, French and German
 - [ ] 2.4 Check in-person payments in the reconcile command
