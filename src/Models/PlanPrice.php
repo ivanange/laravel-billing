@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\DurationUnit;
 use Ivanange\Billing\Periods\CalendarTerm;
 use Ivanange\Billing\Periods\DurationTerm;
@@ -44,7 +45,7 @@ class PlanPrice extends Model
      */
     public function plan(): BelongsTo
     {
-        return $this->belongsTo(Plan::class);
+        return $this->belongsTo(Billing::model('plan'), 'plan_id');
     }
 
     /**
@@ -52,7 +53,7 @@ class PlanPrice extends Model
      */
     public function calendar(): BelongsTo
     {
-        return $this->belongsTo(BillingCalendar::class, 'calendar_id');
+        return $this->belongsTo(Billing::model('calendar'), 'calendar_id');
     }
 
     /**
@@ -79,7 +80,7 @@ class PlanPrice extends Model
     public function calendarTerm(array $periodIds): CalendarTerm
     {
         return new CalendarTerm(
-            CalendarPeriod::query()->where('calendar_id', $this->calendar_id)->whereKey($periodIds)->get(),
+            Billing::query('calendar_period')->where('calendar_id', $this->calendar_id)->whereKey($periodIds)->get(),
         );
     }
 }

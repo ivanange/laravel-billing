@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Gateways\Providers;
 
 use Illuminate\Http\Request;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Refunds;
 use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
@@ -152,7 +153,7 @@ class NotchPayProvider extends OmnipayProvider implements Refunds, SignsWebhooks
      */
     public function verify(GatewayInstance $instance, string $reference): ChargeResult
     {
-        $scoped = Payment::query()->where('gateway_instance_id', $instance->getKey());
+        $scoped = Billing::query('payment')->where('gateway_instance_id', $instance->getKey());
         $payment = (clone $scoped)->where('reference', $reference)->first()
             ?? (clone $scoped)->where('external_id', $reference)->first();
 

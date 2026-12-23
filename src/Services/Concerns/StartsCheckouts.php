@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Services\Concerns;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Data\CheckoutRequest;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
@@ -45,7 +46,7 @@ trait StartsCheckouts
     {
         $payer = $request->payer ?? $request->billable;
 
-        return Payment::query()->create([
+        return Billing::query('payment')->create([
             'payer_type' => $payer->getMorphClass(),
             'payer_id' => $payer->getKey(),
             'gateway_instance_id' => $request->gateway->getKey(),

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Enums\SubscriptionStatus;
 
@@ -47,7 +48,7 @@ class Subscription extends Model
      */
     public function plan(): BelongsTo
     {
-        return $this->belongsTo(Plan::class)->withTrashed();
+        return $this->belongsTo(Billing::model('plan'), 'plan_id')->withTrashed();
     }
 
     /**
@@ -71,7 +72,7 @@ class Subscription extends Model
      */
     public function gatewayInstance(): BelongsTo
     {
-        return $this->belongsTo(GatewayInstance::class)->withTrashed();
+        return $this->belongsTo(Billing::model('gateway_instance'), 'gateway_instance_id')->withTrashed();
     }
 
     /**
@@ -79,7 +80,7 @@ class Subscription extends Model
      */
     public function coveragePeriods(): HasMany
     {
-        return $this->hasMany(CoveragePeriod::class)->orderBy('starts_on');
+        return $this->hasMany(Billing::model('coverage_period'), 'subscription_id')->orderBy('starts_on');
     }
 
     /**

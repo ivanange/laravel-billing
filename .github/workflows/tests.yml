@@ -38,6 +38,10 @@ jobs:
         run: composer analyse
       - name: Tests
         run: vendor/bin/phpunit --coverage-text
+      - name: Tests with an app's own models
+        run: vendor/bin/phpunit
+        env:
+          BILLING_TEST_OWN_MODELS: 1
 
   mysql:
     runs-on: ubuntu-latest

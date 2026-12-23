@@ -13,9 +13,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Exceptions\BillingException;
-use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Services\PayLinks;
 use Ivanange\Billing\Support\Routes;
 use Livewire\Component;
@@ -73,12 +73,12 @@ class PayLinkAction extends Action
         return [
             Select::make('plan_id')
                 ->label(__('billing::billing.ui.pay_link.plan'))
-                ->options(fn (): array => $billable === null ? [] : Plan::query()->active()->for($billable)->pluck('name', 'id')->all())
+                ->options(fn (): array => $billable === null ? [] : Billing::query('plan')->active()->for($billable)->pluck('name', 'id')->all())
                 ->required()
                 ->live(),
             Select::make('price_id')
                 ->label(__('billing::billing.ui.pay_link.price'))
-                ->options(fn (Get $get): array => Plan::query()->find($get('plan_id'))?->prices()->whereNull('calendar_id')->pluck('label', 'id')->all() ?? [])
+                ->options(fn (Get $get): array => Billing::query('plan')->find($get('plan_id'))?->prices()->whereNull('calendar_id')->pluck('label', 'id')->all() ?? [])
                 ->required(),
             TextInput::make('days')
                 ->label(__('billing::billing.ui.pay_link.expires_days'))
@@ -97,7 +97,7 @@ class PayLinkAction extends Action
     {
         $billable = $this->resolveBillable();
         Gate::authorize('billing.record', $billable);
-        $plan = Plan::query()->active()->find($data['plan_id'] ?? null);
+        $plan = Billing::query('plan')->active()->find($data['plan_id'] ?? null);
         $price = $plan?->prices()->find($data['price_id'] ?? null);
         abort_if($billable === null || $plan === null || $price === null, 404);
 

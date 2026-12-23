@@ -30,11 +30,11 @@ Main fixes:
 
 ### Verification
 
-Checked on 2026-12-23, with the table rename.
+Checked on 2026-12-23, with replaceable models.
 
 | Check | Result |
 |---|---|
-| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 327 tests: 322 pass, 5 skipped (live sandbox tests, no keys) |
+| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 372 tests: 367 pass, 5 skipped (live sandbox tests, no keys). The same with all nine models replaced |
 | Pint, Larastan level 6 | Clean |
 | CI on GitHub | All jobs pass on `main` |
 | Live sandbox tests | Not run (no keys) |
@@ -64,10 +64,10 @@ Checked on 2026-12-23, with the table rename.
 ## Phase 4
 
 - Plan: `DESIGN.md` §13. Steps 4a–4d (v0.3.0) are detailed; 4e–4j are outlines, to be planned when their turn comes.
-- Step 4a (model swapping) was started and paused. That partial work is **not on `main` and not pushed**: it is a local git stash on the author's machine ("phase-4a paused work").
-- The table prefix is now `tally_` (decided 2026-12-23). Table names stay fixed, not configurable. The paused step 4a work predates the rename: check it for old table names.
+- Step 4a: webhook events, route switches, named exceptions, exact amounts and replaceable models are done. Key types (UUID, ULID) come next. An earlier partial attempt sits in a git stash on the author's machine; it was not used.
+- The table prefix is now `tally_` (decided 2026-12-23). Table names stay fixed, not configurable.
 
 ## Next steps, in order
 
-1. Run the Stripe sandbox test once a test key is available.
-2. Resume phase 4 at step 4a.
+1. Run the Stripe sandbox test once a test key is available. In the same session, type `12,50` in both amount fields in a real browser, once set to French and once to German: both must store 12.50.
+2. Finish step 4a with key types.

@@ -25,6 +25,7 @@ use Ivanange\Billing\Periods\Term;
 use Ivanange\Billing\Services\PaymentRecorder;
 use Ivanange\Billing\Support\Money;
 use Ivanange\Billing\Tests\Fixtures\Member;
+use Ivanange\Billing\Tests\Fixtures\Models\ClubModels;
 use Ivanange\Billing\Tests\Fixtures\User;
 use Orchestra\Testbench\TestCase as Orchestra;
 
@@ -45,6 +46,11 @@ abstract class TestCase extends Orchestra
         $app['config']->set('database.default', $this->databaseConnection($app));
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('billing.providers', [OfflineProvider::class, PaystackProvider::class, NotchPayProvider::class, HubtelProvider::class]);
+
+        // BILLING_TEST_OWN_MODELS=1 runs the whole suite as an app with its own models.
+        if (env('BILLING_TEST_OWN_MODELS')) {
+            $app['config']->set('billing.models', ClubModels::ALL);
+        }
     }
 
     /**

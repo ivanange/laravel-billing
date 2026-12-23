@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Gateways\Providers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\NeedsRoutes;
 use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
@@ -161,7 +162,7 @@ class HubtelProvider extends OmnipayProvider implements NeedsRoutes, ReceivesWeb
         // Only re-query open payments this instance issued, at most once per
         // reference every few seconds: an unsigned callback can't make us
         // hammer Hubtel's (IP-whitelisted, rate-limited) status API.
-        $open = Payment::query()
+        $open = Billing::query('payment')
             ->where('gateway_instance_id', $instance->getKey())
             ->where('reference', $reference)
             ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])

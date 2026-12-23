@@ -199,6 +199,21 @@ Publish with `php artisan vendor:publish --tag=billing-config`:
 - `proofs.disk`, which must be a private disk (default `local`)
 - `routes.register`, which turns off a group of routes: `admin` (proof downloads), `pay` (pay links and the return page) or `webhooks`. To replace one, turn it off and register your own route under the same name. A checkout that needs a missing route (`billing.pay.return`, and `billing.webhooks` for Hubtel) is refused before any payment is created, and the admin screens hide links whose route is missing.
 
+### Your own models
+
+```php
+// config/billing.php
+'models' => [
+    'payment' => App\Models\Payment::class, // extends Ivanange\Billing\Models\Payment
+],
+```
+
+The keys are `subscription`, `payment`, `plan`, `plan_price`, `coverage_period`, `payment_allocation`, `gateway_instance`, `calendar` and `calendar_period`. Services, relations, commands, events and admin screens then return your class. A class that does not extend the package's model stops with an error naming the key.
+
+- Register policies and observers on your own class: Laravel looks them up by class name.
+- The package fills only its own columns. Give any column you add a default, or set it in a `creating` hook.
+- In your code, `Billing::query('payment')` and `Billing::model('payment')` give the class in use.
+
 ## Tests
 
 ```bash

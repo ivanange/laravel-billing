@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Http\Controllers;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
@@ -26,7 +27,7 @@ class PaymentReturnController
 
     public function __invoke(string $reference, OnlinePaymentSettler $settler): Response
     {
-        $payment = Payment::query()->where('reference', $reference)->firstOrFail();
+        $payment = Billing::query('payment')->where('reference', $reference)->firstOrFail();
         abort_unless($payment->isOnline(), 404);
 
         $checked = true;

@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\ConnectionInterface;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Contracts\ManualConfirmation;
 use Ivanange\Billing\Data\PaymentDraft;
@@ -16,7 +17,6 @@ use Ivanange\Billing\Events\PaymentRecorded;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Gateways\Providers\OfflineProvider;
-use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
 
@@ -65,7 +65,7 @@ class PaymentRecorder
     {
         $payer = $draft->payer();
 
-        return Payment::query()->create([
+        return Billing::query('payment')->create([
             'payer_type' => $payer?->getMorphClass(),
             'payer_id' => $payer?->getKey(),
             'gateway_instance_id' => $draft->gateway->getKey(),
@@ -162,7 +162,7 @@ class PaymentRecorder
             return;
         }
 
-        GatewayInstance::query()->whereKey($draft->gateway->getKey())->lockForUpdate()->first();
+        Billing::query('gateway_instance')->whereKey($draft->gateway->getKey())->lockForUpdate()->first();
 
         if ($this->referenceTaken($draft, $reference)) {
             throw BillingException::because('duplicate_reference', ['reference' => $reference]);
@@ -193,7 +193,7 @@ class PaymentRecorder
 
     private function referenceTaken(PaymentDraft $draft, string $reference): bool
     {
-        return Payment::query()
+        return Billing::query('payment')
             ->where('gateway_instance_id', $draft->gateway->getKey())
             ->where('reference', $reference)
             ->where('status', '!=', PaymentStatus::Void->value)

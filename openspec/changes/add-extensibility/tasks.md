@@ -9,10 +9,10 @@
 
 ## 2. Second pull request
 
-- [ ] 2.1 `billing.models` and the `Billing` class
-- [ ] 2.2 Use it in relations (with explicit keys), services, commands and Filament
-- [ ] 2.3 Test that no code outside `Models/` queries a package model directly
-- [ ] 2.4 Run the whole suite in CI once with all nine models replaced
+- [x] 2.1 `billing.models` and the `Billing` class
+- [x] 2.2 Use it in relations (with explicit keys), services, commands and Filament
+- [x] 2.3 Test that no code outside `Models/` queries a package model directly
+- [x] 2.4 Run the whole suite in CI once with all nine models replaced
 
 ## 3. Third pull request
 

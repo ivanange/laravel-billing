@@ -23,6 +23,7 @@ use Ivanange\Billing\Services\OnlineCheckout;
 use Ivanange\Billing\Services\PaymentRefunder;
 use Ivanange\Billing\Tests\Support\OnlineHelpers;
 use Ivanange\Billing\Tests\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Shapes follow https://developers.hubtel.com/docs/business/api_documentation/payment_apis/online_checkout
@@ -38,11 +39,11 @@ class HubtelProviderTest extends TestCase
         ]]);
     }
 
-    private function txnStatus(string $status, float $amount = 15.0, string $reference = 'BIL-X'): PromiseInterface
+    private function txnStatus(string $status, float|string $amount = 15.0, string $reference = 'BIL-X'): PromiseInterface
     {
         return Http::response(['message' => 'Successful', 'responseCode' => '0000', 'data' => [
             'date' => '2026-03-10T09:00:00Z', 'status' => $status, 'transactionId' => '7569a11e', 'clientReference' => $reference,
-            'currencyCode' => null, 'amount' => $amount, 'charges' => 0.3, 'amountAfterCharges' => $amount - 0.3,
+            'currencyCode' => null, 'amount' => $amount, 'charges' => 0.3, 'amountAfterCharges' => (float) $amount - 0.3,
         ]]);
     }
 
@@ -132,6 +133,23 @@ class HubtelProviderTest extends TestCase
 
         $this->assertSame(PaymentStatus::Confirmed, $payment->refresh()->status);
         $this->assertSame(1500, $payment->coveragePeriods()->sole()->amount);
+    }
+
+    #[TestWith(['15.000', PaymentStatus::Confirmed])]
+    #[TestWith(['15.0000', PaymentStatus::Confirmed])]
+    #[TestWith(['15', PaymentStatus::Confirmed])]
+    #[TestWith(['15.001', PaymentStatus::Failed])]
+    #[TestWith(['15,000', PaymentStatus::Failed])]
+    #[TestWith(['', PaymentStatus::Failed])]
+    public function test_an_amount_sent_as_text_is_read_only_when_exact(string $amount, PaymentStatus $expected): void
+    {
+        $instance = $this->hubtel();
+        $payment = $this->checkout($instance);
+        Http::fake(['api-txnstatus.hubtel.com/*' => $this->txnStatus('Paid', $amount, (string) $payment->reference)]);
+
+        $this->hubtelCallback($instance, $payment->reference)->assertOk();
+
+        $this->assertSame($expected, $payment->refresh()->status);
     }
 
     public function test_paid_with_a_different_amount_fails(): void

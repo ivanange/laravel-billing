@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Data\PaymentDraft;
 use Ivanange\Billing\Enums\PeriodStatus;
@@ -14,7 +15,6 @@ use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\OverlappingCoverage;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
-use Ivanange\Billing\Models\PaymentAllocation;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Periods\Span;
 use Ivanange\Billing\Support\Money;
@@ -38,7 +38,7 @@ class CoverageAllocator
     private function coverBillable(Payment $payment, PaymentDraft $draft, Model&Billable $billable): void
     {
         $payer = $draft->subscriptionPayer($billable);
-        $subscription = Subscription::query()->firstOrCreate(
+        $subscription = Billing::query('subscription')->firstOrCreate(
             [
                 'plan_id' => $draft->plan->getKey(),
                 'billable_type' => $billable->getMorphClass(),
@@ -50,7 +50,7 @@ class CoverageAllocator
                 'gateway_instance_id' => $draft->gateway->getKey(),
             ],
         );
-        $subscription = Subscription::query()->lockForUpdate()->findOrFail($subscription->getKey());
+        $subscription = Billing::query('subscription')->lockForUpdate()->findOrFail($subscription->getKey());
 
         // Locking read: under MySQL REPEATABLE READ a plain read would use the
         // transaction's old snapshot and miss periods another admin just
@@ -68,7 +68,7 @@ class CoverageAllocator
         $shares = Money::split($draft->amountPerBillable, count($spans));
 
         foreach ($spans as $index => $span) {
-            $period = CoveragePeriod::query()->create([
+            $period = Billing::query('coverage_period')->create([
                 'subscription_id' => $subscription->getKey(),
                 'billable_type' => $billable->getMorphClass(),
                 'billable_id' => $billable->getKey(),
@@ -81,7 +81,7 @@ class CoverageAllocator
                 'status' => PeriodStatus::Pending,
             ]);
 
-            PaymentAllocation::query()->create([
+            Billing::query('payment_allocation')->create([
                 'payment_id' => $payment->getKey(),
                 'coverage_period_id' => $period->getKey(),
                 'amount' => $shares[$index],

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\PaymentProvider;
 use Ivanange\Billing\Gateways\PaymentMethod;
 use Ivanange\Billing\Gateways\ProviderRegistry;
@@ -117,6 +118,6 @@ class GatewayInstance extends Model
      */
     public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasMany(Billing::model('payment'), 'gateway_instance_id');
     }
 }

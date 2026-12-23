@@ -6,10 +6,10 @@ namespace Ivanange\Billing\Console;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\SubscriptionStatus;
 use Ivanange\Billing\Events\CoverageExpiring;
 use Ivanange\Billing\Events\CoverageLapsed;
-use Ivanange\Billing\Models\Subscription;
 
 /**
  * Daily: announce cover that is about to end and cover that just ended.
@@ -42,7 +42,7 @@ class CheckCoverageCommand extends Command
     {
         $count = 0;
 
-        Subscription::query()
+        Billing::query('subscription')
             ->with('plan')
             ->where('status', SubscriptionStatus::Active->value)
             ->where('paid_until', '>=', $today)
@@ -66,7 +66,7 @@ class CheckCoverageCommand extends Command
     {
         $count = 0;
 
-        Subscription::query()
+        Billing::query('subscription')
             ->with('plan')
             ->where('status', SubscriptionStatus::Active->value)
             ->where('paid_until', '<', $today)

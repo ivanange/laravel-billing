@@ -8,13 +8,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\ConnectionInterface;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Events\CoverageExtended;
 use Ivanange\Billing\Events\PaymentConfirmed;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
-use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
@@ -38,7 +38,7 @@ class PaymentConfirmer
         [$locked, $subscriptions] = $this->db->transaction(function () use ($payment, $by): array {
             // Lock the row so a concurrent void or second confirm waits and
             // then sees the new status instead of overwriting it.
-            $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+            $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
             $this->guard($locked, $by);
 
             return [$locked, $this->apply($locked, $by)];
@@ -66,12 +66,12 @@ class PaymentConfirmer
         ])->save();
 
         $periods = $payment->coveragePeriods()->get();
-        CoveragePeriod::query()
+        Billing::query('coverage_period')
             ->whereKey($periods->modelKeys())
             ->where('status', PeriodStatus::Pending->value)
             ->update(['status' => PeriodStatus::Paid->value]);
 
-        return Subscription::query()
+        return Billing::query('subscription')
             ->whereKey($periods->pluck('subscription_id')->unique()->all())
             ->get()
             ->map(fn (Subscription $subscription): Subscription => $this->ledger->refresh($subscription))

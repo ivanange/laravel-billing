@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Gateways;
 
 use Illuminate\Support\Collection;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Models\GatewayInstance;
 
 /**
@@ -19,7 +20,7 @@ class GatewayCatalog
      */
     public function instances(?string $currency = null, ?string $capability = null): Collection
     {
-        return GatewayInstance::query()
+        return Billing::query('gateway_instance')
             ->active()
             ->orderBy('sort')
             ->orderBy('name')
@@ -44,7 +45,7 @@ class GatewayCatalog
      */
     public function methodOptions(GatewayInstance|int|null $instance): array
     {
-        $instance = is_int($instance) ? GatewayInstance::query()->active()->find($instance) : $instance;
+        $instance = is_int($instance) ? Billing::query('gateway_instance')->active()->find($instance) : $instance;
 
         return collect($instance?->offeredMethods() ?? [])
             ->mapWithKeys(fn (PaymentMethod $m): array => [$m->key => $m->label()])
