@@ -28,10 +28,11 @@ Reading the code showed six places where the written plan would break something:
 
 `docs/DESIGN.md` is updated with the code, once this is approved.
 
-## For the reviewer to decide
+## Decided in review
 
-1. **Old pay link after a plan change:** refuse it with "Your plan has changed. Ask for a new link." Recommended. The alternative is to take the money and let staff sort it out.
-2. **`billing.manage-subscriptions`** follows `billing.authorize_by_default`, like the other abilities that move no money. An app that defines its own abilities must therefore define this one too, or everyone who can open the screen gets it while that default is on. The upgrade notes say so.
+- **Old pay link after a plan change:** refused with "Your plan has changed. Ask for a new link." So is a form opened before the change and sent after it, before anything reaches the provider.
+- **`billing.manage-subscriptions` is not open by default**, because it can end cover a customer paid for. An app that does not define it gets the same answer as `billing.manage`.
+- **The former plan cannot come back beside the new one.** While the plan a customer moved to is active, resuming the former one or recording a payment on it is refused, and staff are told to use Change plan.
 
 ## Capabilities
 
@@ -45,4 +46,4 @@ None.
 
 - **Database**: one migration with nullable columns only. No existing row changes.
 - **Code**: one new service; cover allocation, payment confirmation, the coverage check, grace days, online checkout and the subscriptions screen change.
-- **Host apps**: nothing changes until a subscription is cancelled, except the new ability.
+- **Host apps**: nothing changes until a subscription is cancelled. The new ability follows `billing.manage` until the app defines it.

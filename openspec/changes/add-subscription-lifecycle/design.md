@@ -28,7 +28,18 @@ Payments and allocations do not change, because the money was received. A cut pe
 
 A payment resumes the subscription when it is **confirmed**, and only if it was created after the cancellation. A recorded payment that is later refused therefore resumes nothing. A payment created before the cancellation still gives its cover, since the money was received, but the subscription stays cancelled.
 
-### 4. Changing plan
+### 4. The former plan stays closed
+
+A customer has moved away from a plan when its subscription is cancelled and the chain of changes from it leads to an active one. While that is so, these are refused:
+
+- **Resume**, and **recording a payment** on the former plan, with a message that tells staff to use Change plan;
+- **starting a checkout**, online or in person. The check is in the services, so an app's own pay page and a form opened before the change are covered, and it runs before a payment is created or the provider is called. The pay link shows the message instead of the form.
+
+Each check reads the subscription under the same lock as `changePlan`, so a payment recorded at the moment of a change cannot slip through. A payment created before the change still gives its cover when it is confirmed, and does not resume the plan.
+
+Once the newer subscription is cancelled too, the former plan can be paid or resumed again.
+
+### 5. Changing plan
 
 The new subscription is active and stores `switched_from_id`. If the customer had that plan before, the cancelled row is reused and keeps its history. The old subscription is cancelled, or ended today if the change is immediate.
 
@@ -43,11 +54,15 @@ Refused:
 
 The unused amount counts whole future periods in full and the current one by days, today counting as used, rounded down. Periods not yet confirmed are left out.
 
-### 5. Reminders after a change
+### 6. Reminders after a change
 
 Until the new subscription has cover of its own, `billing:check-coverage` uses the end of the cover it continues. `CoverageExpiring` and `CoverageLapsed` then carry the **new** subscription, so a pay link built from it is for the right plan. Its `paid_until` is still empty at that point, so `coverEndsOn()` gives the date. The changelog tells apps to use it in their reminders.
 
-### 6. Questions and scopes
+### 7. The right
+
+`billing.manage-subscriptions` is defined by the package only when the app does not define it. It then asks the gate for `billing.manage` on the same user, so an app that restricts its staff keeps that restriction after the update.
+
+### 8. Questions and scopes
 
 They read the stored end of grace on the periods. No date is computed in SQL, so the three databases answer alike. A test runs each method and its scope on the same rows and compares them.
 

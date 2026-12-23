@@ -70,6 +70,25 @@ The system SHALL move a customer to another plan so that cover continues without
 - **WHEN** a customer opens a pay link for the plan they left
 - **THEN** no payment can be started, and the page says that the plan has changed
 
+#### Scenario: Form opened before the change
+- **WHEN** a customer opens the pay form, staff change the plan, and the customer then sends the form
+- **THEN** it is refused with the same message, no payment is created and the provider is not called
+
+### Requirement: The former plan stays closed
+The system SHALL refuse to reactivate a plan the customer left while the plan they moved to is active.
+
+#### Scenario: Recording a payment on it
+- **WHEN** a customer moved from plan A to plan B and staff record a payment on A
+- **THEN** it is refused, nothing is stored, and the message says to use Change plan
+
+#### Scenario: Resuming it
+- **WHEN** staff press Resume on A while B is active
+- **THEN** it is refused, A stays cancelled, and the message says to use Change plan
+
+#### Scenario: Payment started before the change
+- **WHEN** a payment on A was created before the change and is confirmed after it
+- **THEN** its cover is given and A stays cancelled
+
 ### Requirement: Reminders after a change
 The system SHALL remind a customer who changed plan and has not paid for the new one before the old cover ends.
 
@@ -86,6 +105,10 @@ The system SHALL offer each question about a subscription both as a method and a
 
 ### Requirement: Rights
 The system SHALL show and run these actions only for users with `billing.manage-subscriptions`.
+
+#### Scenario: Not defined by the app
+- **WHEN** the app defines `billing.manage` but not `billing.manage-subscriptions`
+- **THEN** a user gets the same answer for both
 
 #### Scenario: Without the right
 - **WHEN** a user without it opens a subscription
