@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -19,6 +20,7 @@ use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Enums\DurationUnit;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
+use Ivanange\Billing\Events\PaymentAmountToCheck;
 use Ivanange\Billing\Events\PaymentFailed;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Plan;
@@ -33,7 +35,8 @@ use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
  * The payment row is locked for the whole decision, so a callback and a
  * webhook arriving together, or a provider retrying a webhook, confirm the
  * payment once and create one set of cover. The provider's amount and
- * currency must equal the stored payment before any cover is given.
+ * currency must equal the stored payment before any cover is given; a paid
+ * answer with another amount waits for staff (see AmountChecker).
  */
 class OnlinePaymentSettler
 {
@@ -45,7 +48,11 @@ class OnlinePaymentSettler
         private readonly PaymentConfirmer $confirmer,
     ) {}
 
-    public function settle(Payment $payment, ChargeResult $result): Payment
+    /**
+     * @param  bool  $trusted  false for an unsigned call: it cannot open or end an amount check
+     * @param  bool  $reopen  staff asked again about a payment that failed for its amount
+     */
+    public function settle(Payment $payment, ChargeResult $result, bool $trusted = true, bool $reopen = false): Payment
     {
         if (! $this->identifies($payment, $result)) {
             Log::warning('billing: result reference does not match payment', ['payment_id' => $payment->getKey()]);
@@ -54,10 +61,10 @@ class OnlinePaymentSettler
         }
 
         /** @var array{0: Payment, 1: ?string, 2: list<Subscription>} $outcome */
-        $outcome = $this->db->transaction(function () use ($payment, $result): array {
+        $outcome = $this->db->transaction(function () use ($payment, $result, $trusted, $reopen): array {
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
-            return [$locked, ...$this->decide($locked, $result)];
+            return [$locked, ...$this->decide($locked, $result, $trusted, $reopen)];
         });
 
         [$locked, $event, $subscriptions] = $outcome;
@@ -67,9 +74,29 @@ class OnlinePaymentSettler
             $this->afterCommit(fn () => $this->confirmer->announce($payment, $subscriptions));
         } elseif ($event === 'failed') {
             $this->afterCommit(fn () => event(new PaymentFailed($payment)));
+        } elseif ($event === 'amount_to_check') {
+            $this->afterCommit(fn () => event(new PaymentAmountToCheck($payment)));
         }
 
         return $payment;
+    }
+
+    /** Whether a paid answer names another amount or currency than the payment, or none we can read. */
+    public function amountDiffers(Payment $payment, ChargeResult $result): bool
+    {
+        return $result->succeeded()
+            && ($result->amount !== $payment->amount || strtoupper((string) $result->currency) !== strtoupper($payment->currency));
+    }
+
+    /**
+     * Confirms a payment whose received amount staff accepted. Call it inside
+     * a transaction with the row locked, then announce the result after it.
+     *
+     * @return list<Subscription>
+     */
+    public function confirmAccepted(Payment $payment, ?Authenticatable $by): array
+    {
+        return $this->cover($payment, $by);
     }
 
     /**
@@ -112,43 +139,84 @@ class OnlinePaymentSettler
     /**
      * @return array{0: ?string, 1: list<Subscription>} event to fire, subscriptions touched
      */
-    private function decide(Payment $payment, ChargeResult $result): array
+    private function decide(Payment $payment, ChargeResult $result, bool $trusted, bool $reopen): array
     {
         // Final states never change: duplicate webhooks and callback/webhook
         // races end here. A failed payment may still be confirmed by a later
         // verified success (the money was taken), never the other way round.
-        $open = in_array($payment->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
+        $open = in_array($payment->status, [PaymentStatus::Pending, PaymentStatus::Failed, PaymentStatus::AmountToCheck], true);
 
         if (! $open || $result->status === ChargeStatus::Pending) {
             return [null, []];
         }
 
-        $mismatch = $result->amount !== $payment->amount || strtoupper((string) $result->currency) !== strtoupper($payment->currency);
+        $checking = $payment->status === PaymentStatus::AmountToCheck;
 
-        // Already failed: only a matching verified success may still change
-        // it, so provider retries never fire PaymentFailed twice.
-        if ($payment->status === PaymentStatus::Failed && ($result->failed() || $mismatch)) {
+        // The provider already said this one was paid, so "failed" changes nothing.
+        if ($checking && (! $trusted || $result->failed())) {
             return [null, []];
         }
 
         if ($result->failed()) {
+            // Already failed: provider retries never fire PaymentFailed twice.
+            if ($payment->status === PaymentStatus::Failed) {
+                return [null, []];
+            }
+
             $this->fail($payment, FailureReason::Declined, ['provider_message' => $result->message]);
 
             return ['failed', []];
         }
 
-        if ($mismatch) {
-            Log::warning('billing: provider amount or currency differs from the payment', [
-                'payment_id' => $payment->getKey(),
-                'expected' => [$payment->amount, $payment->currency],
-                'reported' => [$result->amount, $result->currency],
-            ]);
-            $this->fail($payment, FailureReason::AmountMismatch, ['reported' => ['amount' => $result->amount, 'currency' => $result->currency]]);
+        if ($this->amountDiffers($payment, $result)) {
+            // Payments that failed for their amount before this status existed only move when staff ask.
+            $leave = $payment->failureReason() === FailureReason::AmountMismatch && ! $reopen;
 
-            return ['failed', []];
+            if (! $trusted || $leave) {
+                return [null, []];
+            }
+
+            $this->openAmountCheck($payment, $result);
+
+            return [$checking ? null : 'amount_to_check', []];
         }
 
         return ['confirmed', $this->confirm($payment, $result)];
+    }
+
+    private function openAmountCheck(Payment $payment, ChargeResult $result): void
+    {
+        $meta = (array) $payment->meta;
+        $check = (array) ($meta['amount_check'] ?? []);
+        $known = $result->amount !== null && $result->currency !== null;
+
+        // A later answer we cannot read never replaces one we could.
+        if (! $known && $check !== []) {
+            return;
+        }
+
+        Log::warning('billing: provider amount or currency differs from the payment', [
+            'payment_id' => $payment->getKey(),
+            'expected' => [$payment->amount, $payment->currency],
+            'reported' => [$result->amount, $result->currency],
+        ]);
+
+        unset($meta['failure']);
+        // The provider's own figure also replaces one typed by staff.
+        $meta['amount_check'] = [
+            'since' => $check['since'] ?? CarbonImmutable::now()->toIso8601String(),
+            'reported' => ['amount' => $result->amount, 'currency' => $result->currency],
+        ];
+
+        $payment->forceFill([
+            'status' => PaymentStatus::AmountToCheck,
+            'external_id' => $payment->external_id ?? $result->externalId,
+            'paid_on' => $check === [] ? CarbonImmutable::today() : $payment->paid_on,
+            'recorded_by' => $this->recorderWithoutEntry($payment),
+            'failed_at' => null,
+            'failure_reason' => null,
+            'meta' => $meta,
+        ])->save();
     }
 
     /**
@@ -159,12 +227,27 @@ class OnlinePaymentSettler
         $payment->forceFill([
             // Keep the id stored at checkout: later lookups (webhooks, refunds) use it.
             'external_id' => $payment->external_id ?? $result->externalId,
-            'paid_on' => CarbonImmutable::today(),
+            'paid_on' => $payment->status === PaymentStatus::AmountToCheck ? $payment->paid_on : CarbonImmutable::today(),
+            'recorded_by' => $this->recorderWithoutEntry($payment),
             'failed_at' => null,
             'failure_reason' => null,
-            'meta' => array_diff_key((array) $payment->meta, ['failure' => true]),
+            'meta' => array_diff_key((array) $payment->meta, ['failure' => true, 'amount_check' => true]),
         ])->save();
 
+        return $this->cover($payment, null);
+    }
+
+    /** Whoever typed an amount during a check no longer matters once the provider gives one. */
+    private function recorderWithoutEntry(Payment $payment): int|string|null
+    {
+        return data_get($payment->meta, 'amount_check.entered') === null ? $payment->recorded_by : null;
+    }
+
+    /**
+     * @return list<Subscription>
+     */
+    private function cover(Payment $payment, ?Authenticatable $by): array
+    {
         $draft = $this->draft($payment);
 
         if ($draft === null) {
@@ -176,7 +259,7 @@ class OnlinePaymentSettler
             $this->allocator->allocate($payment, $draft);
         }
 
-        return $this->confirmer->apply($payment, null);
+        return $this->confirmer->apply($payment, $by);
     }
 
     private function draft(Payment $payment): ?PaymentDraft

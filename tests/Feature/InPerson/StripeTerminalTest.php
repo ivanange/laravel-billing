@@ -296,7 +296,7 @@ class StripeTerminalTest extends TestCase
 
         $this->checkout()->refresh($payment);
 
-        $this->assertUnpaid($payment, PaymentStatus::Failed, FailureReason::AmountMismatch);
+        $this->assertUnpaid($payment, PaymentStatus::AmountToCheck, null);
     }
 
     public function test_cancelling(): void

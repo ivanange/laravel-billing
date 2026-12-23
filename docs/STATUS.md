@@ -22,6 +22,7 @@ Main fixes:
 - Pay pages shared one site-wide rate limit of 10 requests a minute.
 - Refunds: a timeout or unclear provider answer no longer allows a second refund. The payment stays "refund in progress" and staff settle it with the *Settle stuck refund* action. New migration `2026_11_16_000001` adds four nullable tracking columns.
 - NotchPay and Hubtel verification must name the payment asked about; a response body can no longer override the HTTP status; fractional amounts are a mismatch.
+- A payment the provider reports as paid with another amount is now "Paid, amount to check" instead of failed: staff accept or close it, and the customer is not told it failed.
 - Reconcile logs every verify error and fails uncheckable stale payments as `unverifiable`, not `abandoned`.
 - All services fire events after the outermost commit.
 - Record-payment form: payer field (scoped by tenant, a plugin hook and `billing.record`), overlap override limited to `billing.manage`, overlap check between spans of one payment.
@@ -30,11 +31,11 @@ Main fixes:
 
 ### Verification
 
-Checked on 2026-12-23, with key types.
+Checked on 2026-12-23, with "Paid, amount to check".
 
 | Check | Result |
 |---|---|
-| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 391 tests: 386 pass, 5 skipped (live sandbox tests, no keys), with integer, UUID and ULID keys |
+| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 421 tests: 416 pass, 5 skipped (live sandbox tests, no keys). SQLite also skips the two-process race test. Integer, UUID and ULID keys on SQLite and PostgreSQL, integer keys on MySQL |
 | Pint, Larastan level 6 | Clean |
 | CI on GitHub | All jobs pass on `main` |
 | Live sandbox tests | Not run (no keys) |

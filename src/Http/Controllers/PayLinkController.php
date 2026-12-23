@@ -19,6 +19,7 @@ use Ivanange\Billing\Gateways\GatewayCatalog;
 use Ivanange\Billing\Gateways\Omnipay\OmnipayProvider;
 use Ivanange\Billing\Gateways\PaymentMethod;
 use Ivanange\Billing\Models\GatewayInstance;
+use Ivanange\Billing\Services\AmountChecker;
 use Ivanange\Billing\Services\OnlineCheckout;
 use Ivanange\Billing\Services\PayLinks;
 
@@ -50,7 +51,8 @@ class PayLinkController
             'billable' => $billable,
             'plan' => $plan,
             'price' => $price,
-            'options' => $this->options($plan->currency),
+            'checking' => $checking = AmountChecker::isChecking($billable, $plan),
+            'options' => $checking ? [] : $this->options($plan->currency),
             'paidUntil' => $billable->paidUntil($plan),
             'action' => $request->fullUrl(),
         ]))->withHeaders(self::PRIVATE_HEADERS);

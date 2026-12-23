@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Enums\PaymentStatus;
+use Ivanange\Billing\Events\PaymentAmountToCheck;
 use Ivanange\Billing\Events\PaymentFailed;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
@@ -44,16 +45,17 @@ class ReviewRegressionTest extends TestCase
         return $payment;
     }
 
-    public function test_repeated_mismatch_results_fire_payment_failed_once(): void
+    public function test_repeated_wrong_amounts_fire_one_event_and_never_payment_failed(): void
     {
         $payment = $this->startCheckout();
-        Event::fake([PaymentFailed::class]);
+        Event::fake([PaymentFailed::class, PaymentAmountToCheck::class]);
 
         foreach (range(1, 3) as $ignored) {
             app(OnlinePaymentSettler::class)->settle(Payment::query()->findOrFail($payment->id), $this->success($payment, 1));
         }
 
-        Event::assertDispatchedTimes(PaymentFailed::class, 1);
+        Event::assertDispatchedTimes(PaymentAmountToCheck::class, 1);
+        Event::assertNotDispatched(PaymentFailed::class);
     }
 
     public function test_cover_uses_the_term_snapshotted_at_checkout(): void
@@ -156,13 +158,14 @@ class ReviewRegressionTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 
-    public function test_the_return_page_stops_reverifying_old_or_mismatched_failures(): void
+    public function test_the_return_page_stops_asking_about_an_amount_to_check_after_a_day(): void
     {
         $payment = $this->startCheckout();
         app(OnlinePaymentSettler::class)->settle($payment, $this->success($payment, 1));
+        $this->travel(25)->hours();
         Http::fake();
 
-        $this->get(route('billing.pay.return', $payment->reference))->assertOk()->assertSee('did not go through');
+        $this->get(route('billing.pay.return', $payment->reference))->assertOk()->assertSee('We received your payment');
 
         Http::assertNothingSent();
         $this->assertSame(0, CoveragePeriod::query()->count());

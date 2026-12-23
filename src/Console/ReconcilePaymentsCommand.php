@@ -8,14 +8,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Ivanange\Billing\Billing;
-use Ivanange\Billing\Contracts\ChargesInPerson;
-use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\OnlinePaymentSettler;
+use Ivanange\Billing\Services\ProviderStatus;
 use Throwable;
 
 /**
@@ -38,7 +37,7 @@ class ReconcilePaymentsCommand extends Command
         $now = CarbonImmutable::now();
         $verifyBefore = $now->subMinutes((int) config('billing.online.verify_after_minutes', 15));
         $abandonBefore = $now->subMinutes((int) config('billing.online.abandon_after_minutes', 1440));
-        $counts = ['confirmed' => 0, 'failed' => 0, 'pending' => 0, 'errors' => 0];
+        $counts = ['confirmed' => 0, 'failed' => 0, 'to_check' => 0, 'pending' => 0, 'errors' => 0];
 
         Billing::query('payment')
             ->where('status', PaymentStatus::Pending->value)
@@ -62,14 +61,7 @@ class ReconcilePaymentsCommand extends Command
         // One broken payment (unregistered provider, provider outage, bad
         // data) must not stop the others from being reconciled.
         try {
-            $instance = $payment->gatewayInstance;
-            $provider = $instance->gateway();
-
-            $result = match (true) {
-                $payment->isInPerson() => $provider instanceof ChargesInPerson ? $provider->checkInPerson($instance, $payment) : null,
-                $provider instanceof ChargesOnce => $provider->verify($instance, (string) $payment->reference),
-                default => null,
-            };
+            $result = app(ProviderStatus::class)->ask($payment);
 
             if ($result !== null) {
 
@@ -107,6 +99,7 @@ class ReconcilePaymentsCommand extends Command
         return match ($payment->status) {
             PaymentStatus::Confirmed => 'confirmed',
             PaymentStatus::Failed => 'failed',
+            PaymentStatus::AmountToCheck => 'to_check',
             default => 'pending',
         };
     }

@@ -12,13 +12,18 @@ use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
+use Ivanange\Billing\Enums\FailureReason;
+use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Events\WebhookHandled;
 use Ivanange\Billing\Events\WebhookReceived;
+use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\InvalidWebhook;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\OnlinePaymentSettler;
+use Ivanange\Billing\Services\ProviderStatus;
 use Ivanange\Billing\Support\ModelKey;
+use Throwable;
 
 /**
  * POST /billing/webhooks/{instance}: one URL per gateway instance, so the
@@ -55,7 +60,7 @@ class WebhookController
         }
 
         // Settle first: a failing listener must not hold up a payment.
-        $payment = $result === null ? null : $this->settle($gateway, $result, $settler);
+        $payment = $result === null ? null : $this->settle($gateway, $result, $settler, $provider instanceof SignsWebhooks);
 
         WebhookReceived::dispatch($gateway, $this->payload($request), $provider instanceof SignsWebhooks);
 
@@ -66,7 +71,7 @@ class WebhookController
         return response('', 200);
     }
 
-    private function settle(GatewayInstance $gateway, ChargeResult $result, OnlinePaymentSettler $settler): ?Payment
+    private function settle(GatewayInstance $gateway, ChargeResult $result, OnlinePaymentSettler $settler, bool $signed): ?Payment
     {
         // Our own reference first; the provider's id (external_id, unique per
         // instance) only when no payment carries that reference.
@@ -80,7 +85,37 @@ class WebhookController
             return null;
         }
 
-        return $settler->settle($payment, $result);
+        $settler->settle($payment, $result, trusted: $signed);
+
+        return $signed ? $payment : $this->askAboutAmount($payment, $result, $settler);
+    }
+
+    /**
+     * An unsigned call cannot open an amount check. When it reports a wrong
+     * amount for a payment still open, only the provider's own answer counts;
+     * without one the reconcile command asks later.
+     */
+    private function askAboutAmount(Payment $payment, ChargeResult $result, OnlinePaymentSettler $settler): Payment
+    {
+        $open = $payment->status === PaymentStatus::Pending
+            || ($payment->status === PaymentStatus::Failed && $payment->failureReason() !== FailureReason::AmountMismatch);
+
+        if (! $open || ! $settler->identifies($payment, $result) || ! $settler->amountDiffers($payment, $result)) {
+            return $payment;
+        }
+
+        try {
+            $answer = app(ProviderStatus::class)->ask($payment);
+        } catch (Throwable $e) {
+            Log::warning('billing: could not check the amount of an unsigned webhook', [
+                'payment_id' => $payment->getKey(),
+                'provider_message' => $e instanceof GatewayError ? $e->providerMessage : $e::class,
+            ]);
+
+            return $payment;
+        }
+
+        return $answer === null ? $payment : $settler->settle($payment, $answer);
     }
 
     /** @return array<array-key, mixed> */

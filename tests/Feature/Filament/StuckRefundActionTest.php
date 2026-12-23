@@ -211,7 +211,7 @@ class StuckRefundActionTest extends FilamentTestCase
 
         $this->assertSame('3', PaymentResource::getNavigationBadge());
         $this->assertSame('danger', PaymentResource::getNavigationBadgeColor());
-        $this->assertSame(__('billing::billing.ui.payment.attention_badge', ['awaiting' => 1, 'refunding' => 2]), PaymentResource::getNavigationBadgeTooltip());
+        $this->assertSame(__('billing::billing.ui.payment.attention_badge', ['awaiting' => 1, 'refunding' => 2, 'to_check' => 0]), PaymentResource::getNavigationBadgeTooltip());
     }
 
     public function test_the_failure_reason_filter_finds_payments_that_may_have_been_paid(): void

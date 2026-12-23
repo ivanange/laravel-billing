@@ -100,7 +100,15 @@ composer require omnipay/common paystackhq/omnipay-paystack
    Schedule::command('billing:reconcile-payments')->everyFifteenMinutes();
    ```
 
-**How an online payment progresses.** It starts as `pending`, with no cover yet. It becomes `confirmed` only once the provider confirms the same reference, amount and currency; that is when the cover is created. Otherwise it ends `failed` (declined, abandoned or mismatched). When the abandon window ends and the last check with the provider errored (outage, IP not whitelisted) or its answer did not name the payment, it ends `failed` with the reason `unverifiable`: it may really have been paid, so check those with the provider (the payments list filters by failure reason); a later success still confirms it. A confirmed payment can then be `refunded`. If the provider does not answer a refund clearly (timeout, server error, an accepted-but-unconfirmed answer), the payment stays `refunding` until someone checks with the provider and settles it with the **Settle stuck refund** action in Filament (needs `billing.refund`) or `PaymentRefunder::resolveStuck()`; this is refused until the refund call can no longer be running (`billing.online.http_timeout` plus a minute). Call `PaymentRefunder::refund()` outside any database transaction: inside one it refuses before contacting the provider, because a rollback would make a refunded payment look paid again. Refunds in progress count in the payments navigation badge. Duplicate webhooks and callback/webhook races confirm a payment only once.
+**How an online payment progresses.** It starts as `pending`, with no cover yet. It becomes `confirmed` only once the provider confirms the same reference, amount and currency; that is when the cover is created. If the provider says it was paid but with another amount or currency, or an amount that cannot be read, it becomes `amount_to_check` (see below). Otherwise it ends `failed` (declined or abandoned). When the abandon window ends and the last check with the provider errored (outage, IP not whitelisted) or its answer did not name the payment, it ends `failed` with the reason `unverifiable`: it may really have been paid, so check those with the provider (the payments list filters by failure reason); a later success still confirms it. A confirmed payment can then be `refunded`. If the provider does not answer a refund clearly (timeout, server error, an accepted-but-unconfirmed answer), the payment stays `refunding` until someone checks with the provider and settles it with the **Settle stuck refund** action in Filament (needs `billing.refund`) or `PaymentRefunder::resolveStuck()`; this is refused until the refund call can no longer be running (`billing.online.http_timeout` plus a minute). Call `PaymentRefunder::refund()` outside any database transaction: inside one it refuses before contacting the provider, because a rollback would make a refunded payment look paid again. Refunds in progress count in the payments navigation badge. Duplicate webhooks and callback/webhook races confirm a payment only once.
+
+**Paid, amount to check.** The customer has paid, but not the amount asked for, so the payment gives no cover until staff decide. It counts in the navigation badge, and the customer reads "We received your payment. We are checking the amount." No new online payment for the same plan can start meanwhile.
+
+- **Accept amount** (needs `billing.confirm`) records the amount received as `amount`, keeps the one asked for in `expected_amount`, and gives the full period that was chosen. When the provider's amount could not be read, staff type what its dashboard shows. With `confirmation.second_person` on, someone else must then accept the typed amount.
+- **Close without cover** (needs `billing.void`) voids the payment with a note. It sends no money back: refund it at the provider first if you need to. A payment in another currency can only be closed.
+- In code: `AmountChecker::accept()` and `PaymentVoider::void()`. Listen for `PaymentAmountToCheck` to alert your staff.
+
+Only the provider's signed webhook, or its own answer when the package asks it, can open this check. An unsigned webhook call only makes the package ask.
 
 **HTTP calls.** Calls to providers go through Laravel's `Http` client, so `Http::fake()` works in your tests.
 
@@ -161,7 +169,7 @@ $terminal->send($webhook);         // send it late, twice or out of order
 
 ## Events
 
-`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`.
+`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentAmountToCheck`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`.
 
 Two more follow each provider webhook, once any payment it concerns is settled:
 

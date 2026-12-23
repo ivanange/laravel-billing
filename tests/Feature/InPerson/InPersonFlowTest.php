@@ -317,7 +317,7 @@ class InPersonFlowTest extends TestCase
 
         $this->checkout()->refresh($payment);
 
-        $this->assertUnpaid($payment, PaymentStatus::Failed, FailureReason::AmountMismatch);
+        $this->assertUnpaid($payment, PaymentStatus::AmountToCheck, null);
     }
 
     public function test_a_wrong_currency_never_grants_coverage(): void
@@ -327,7 +327,7 @@ class InPersonFlowTest extends TestCase
 
         $this->checkout()->refresh($payment);
 
-        $this->assertUnpaid($payment, PaymentStatus::Failed, FailureReason::AmountMismatch);
+        $this->assertUnpaid($payment, PaymentStatus::AmountToCheck, null);
     }
 
     public function test_a_duplicate_webhook_confirms_once(): void

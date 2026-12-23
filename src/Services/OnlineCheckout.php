@@ -35,6 +35,11 @@ class OnlineCheckout
     public function start(CheckoutRequest $request): StartedCharge
     {
         $provider = $this->validate($request);
+
+        if (AmountChecker::isChecking($request->billable, $request->plan)) {
+            throw BillingException::because('amount_being_checked');
+        }
+
         $payment = $this->createPending($request);
 
         try {

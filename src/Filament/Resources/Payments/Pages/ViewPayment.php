@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Filament\Resources\Payments\Pages;
 
 use Filament\Resources\Pages\ViewRecord;
+use Ivanange\Billing\Filament\Actions\AcceptAmountAction;
+use Ivanange\Billing\Filament\Actions\AskProviderAgainAction;
 use Ivanange\Billing\Filament\Actions\ConfirmPaymentAction;
 use Ivanange\Billing\Filament\Actions\RefundPaymentAction;
 use Ivanange\Billing\Filament\Actions\ResolveStuckRefundAction;
@@ -17,6 +19,6 @@ class ViewPayment extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [ConfirmPaymentAction::make(), RefundPaymentAction::make(), ResolveStuckRefundAction::make(), VoidPaymentAction::make()];
+        return [ConfirmPaymentAction::make(), AcceptAmountAction::make(), AskProviderAgainAction::make(), RefundPaymentAction::make(), ResolveStuckRefundAction::make(), VoidPaymentAction::make()];
     }
 }

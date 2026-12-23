@@ -2,7 +2,7 @@
 
 return [
     'enums' => [
-        'payment_status' => ['recorded' => 'Wartet auf Bestätigung', 'pending' => 'Wartet auf den Anbieter', 'confirmed' => 'Bestätigt', 'failed' => 'Fehlgeschlagen', 'refunding' => 'Erstattung läuft', 'refunded' => 'Erstattet', 'void' => 'Storniert'],
+        'payment_status' => ['recorded' => 'Wartet auf Bestätigung', 'pending' => 'Wartet auf den Anbieter', 'confirmed' => 'Bestätigt', 'amount_to_check' => 'Bezahlt, Betrag zu prüfen', 'failed' => 'Fehlgeschlagen', 'refunding' => 'Erstattung läuft', 'refunded' => 'Erstattet', 'void' => 'Storniert'],
         'failure_reason' => [
             'start_failed' => 'Der Anbieter hat den Start der Zahlung abgelehnt',
             'declined' => 'Vom Anbieter abgelehnt',
@@ -69,6 +69,11 @@ return [
         'not_refunding' => 'Nur Zahlungen mit dem Status „Erstattung läuft“ können so abgeschlossen werden.',
         'refund_may_be_in_progress' => 'Diese Erstattung läuft beim Anbieter möglicherweise noch. Versuchen Sie es in :seconds Sekunden erneut.',
         'refund_sent_not_recorded' => 'Der Anbieter hat diese Erstattung angenommen, das Geld ist also zurückgegangen, sie konnte hier aber nicht erfasst werden. Diese Zahlung braucht Ihre Aufmerksamkeit: Prüfen Sie sie beim Anbieter und schließen Sie sie dann mit „Hängende Erstattung klären“ ab.',
+        'amount_not_to_check' => 'Bei dieser Zahlung ist kein Betrag zu prüfen.',
+        'amount_other_currency' => 'Diese Zahlung ist nicht in :currency und kann deshalb nicht angenommen werden. Schließen Sie sie stattdessen ab.',
+        'amount_reported_by_provider' => 'Der Anbieter hat den erhaltenen Betrag gemeldet. Er kann hier nicht geändert werden.',
+        'amount_being_checked' => 'Wir haben Ihre Zahlung erhalten. Wir prüfen den Betrag.',
+        'self_accepted_amount' => 'Sie haben diesen Betrag eingegeben, daher muss jemand anderes ihn annehmen.',
         'not_voidable' => 'Nur Zahlungen, die auf Bestätigung warten oder bestätigt sind, können storniert werden. Laufende Online-Zahlungen werden beim Anbieter abgeschlossen; erstatten Sie bestätigte Online-Zahlungen, wenn Geld zurück soll.',
         'overlap' => ':billable ist bereits vom :start bis :end abgedeckt. Wählen Sie andere Daten oder erlauben Sie die Überschneidung.',
         'overlap_in_payment' => 'Diese Zahlung deckt den :start bis :end für :billable doppelt ab. Wählen Sie Zeiträume ohne gemeinsame Tage oder erlauben Sie die Überschneidung.',
@@ -143,6 +148,7 @@ return [
         'result_title' => 'Zahlung',
         'reference' => 'Referenz: :reference',
         'result' => [
+            'amount_to_check' => 'Wir haben Ihre Zahlung erhalten. Wir prüfen den Betrag.',
             'confirmed' => 'Zahlung erhalten. Vielen Dank!',
             'failed' => 'Die Zahlung ist nicht durchgegangen.',
             'pending' => 'Wir warten auf den Zahlungsanbieter.',
@@ -152,7 +158,7 @@ return [
     ],
 
     'console' => [
-        'reconciled' => 'Online-Zahlungen geprüft: :confirmed bestätigt, :failed fehlgeschlagen, :pending noch offen, :errors nicht prüfbar.',
+        'reconciled' => 'Online-Zahlungen geprüft: :confirmed bestätigt, :failed fehlgeschlagen, :to_check mit zu prüfendem Betrag, :pending noch offen, :errors nicht prüfbar.',
     ],
 
     'ui' => [
@@ -224,7 +230,7 @@ return [
             'amount' => 'Betrag',
             'method' => 'Zahlungsart',
             'status' => 'Status',
-            'attention_badge' => 'Wartet auf Bestätigung: :awaiting. Erstattung läuft: :refunding.',
+            'attention_badge' => 'Wartet auf Bestätigung: :awaiting. Erstattung läuft: :refunding. Betrag zu prüfen: :to_check.',
             'recorded_by' => 'Erfasst von',
             'confirmed_by' => 'Bestätigt von',
             'confirmed_at' => 'Bestätigt am',
@@ -237,6 +243,23 @@ return [
             'confirm' => 'Bestätigen',
             'confirm_help' => 'Bestätigen Sie den Geldeingang. Die Abdeckung gilt sofort.',
             'confirmed' => 'Zahlung bestätigt.',
+            'accept_amount' => 'Betrag annehmen',
+            'accept_amount_help' => 'Erwartet: :expected. Erhalten: :reported. Mit der Annahme wird der erhaltene Betrag gespeichert und der ganze gewählte Zeitraum abgedeckt.',
+            'accept_amount_enter_help' => 'Erwartet: :expected. Der Anbieter meldet die Zahlung als bezahlt, aber der Betrag ist nicht lesbar. Geben Sie ein, was sein Dashboard zeigt. Mit der Annahme wird der ganze gewählte Zeitraum abgedeckt.',
+            'amount_at_provider' => 'Betrag laut Anbieter',
+            'currency_at_provider' => 'Währung laut Anbieter',
+            'other_currency' => 'Eine andere Währung',
+            'amount_entered' => 'Betrag gespeichert. Jemand anderes muss ihn jetzt annehmen.',
+            'expected_amount' => 'Erwarteter Betrag',
+            'reported_amount' => 'Vom Anbieter gemeldeter Betrag',
+            'reported_unreadable' => 'Nicht lesbar',
+            'entered_amount' => 'Vom Team eingegebener Betrag',
+            'close_check' => 'Ohne Abdeckung abschließen',
+            'close_check_help' => 'Schließt diese Zahlung ohne Abdeckung ab. Es wird kein Geld zurückgesendet: Erstatten Sie bei Bedarf zuerst beim Anbieter und geben Sie hier an, was Sie getan haben.',
+            'ask_again' => 'Anbieter erneut fragen',
+            'ask_again_help' => 'Diese Zahlung ist fehlgeschlagen, weil der Anbieter einen anderen Betrag gemeldet hat. Seine neue Antwort kann die Zahlung bestätigen oder den Betrag zur Prüfung anzeigen.',
+            'ask_again_to_check' => 'Der Anbieter meldet die Zahlung als bezahlt. Prüfen Sie den Betrag.',
+            'ask_again_unchanged' => 'Der Anbieter hat keine klare Antwort gegeben. Nichts wurde geändert.',
             'void' => 'Stornieren',
             'void_help' => 'Storniert diese Zahlung und die gekaufte Abdeckung. Sie bleibt mit Ihrem Grund gespeichert.',
             'voided' => 'Zahlung storniert.',

@@ -15,7 +15,13 @@ enum PaymentStatus: string
     case Pending = 'pending';
     case Confirmed = 'confirmed';
 
-    /** Declined, abandoned, or the provider reported another amount/currency. No cover. */
+    /**
+     * The provider says it was paid, but the amount or currency differs or
+     * cannot be read. No cover until staff accept it.
+     */
+    case AmountToCheck = 'amount_to_check';
+
+    /** Declined, abandoned or never verified. No cover. */
     case Failed = 'failed';
 
     /** A refund was sent to the provider; blocks a second one. Cover is unchanged until it completes. */
