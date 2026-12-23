@@ -8,8 +8,8 @@
 ## 2. Flow
 
 - [x] 2.1 Share the checkout checks, pending payment and start failure between online and in-person checkout
-- [ ] 2.2 Add the in-person service: open device, start, refresh, cancel
-- [ ] 2.3 Record a cancelled payment with its own reason, translated in English, French and German
+- [x] 2.2 Add the in-person service: open device, start, refresh, cancel
+- [x] 2.3 Record a cancelled payment with its own reason, translated in English, French and German
 - [ ] 2.4 Check in-person payments in the reconcile command
 - [ ] 2.5 Hide in-person-only gateways on the pay link page and show the provider id on the payment screen
 
