@@ -258,12 +258,10 @@ abstract class OmnipayProvider implements ChargesOnce, PaymentProvider
      */
     protected function minorOrNull(mixed $major, string $currency): ?int
     {
-        if (! is_numeric($major)) {
+        if (! is_numeric($major) || $major < 0 || ! Money::fits($major, $currency)) {
             return null;
         }
 
-        $scaled = (float) $major * (10 ** Money::decimals($currency));
-
-        return $scaled >= 0 && abs($scaled - round($scaled)) < 1e-6 ? (int) round($scaled) : null;
+        return Money::toMinor($major, $currency);
     }
 }
