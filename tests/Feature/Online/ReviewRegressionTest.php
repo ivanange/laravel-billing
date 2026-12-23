@@ -203,7 +203,7 @@ class ReviewRegressionTest extends TestCase
     {
         $payment = $this->confirmed();
         Http::fake(function () use ($payment) {
-            DB::table('billing_payments')->where('id', $payment->id)->update(['status' => PaymentStatus::Void->value]);
+            DB::table('tally_payments')->where('id', $payment->id)->update(['status' => PaymentStatus::Void->value]);
 
             return Http::response(['status' => true, 'message' => 'Refund has been queued', 'data' => ['transaction' => ['reference' => $payment->reference]]]);
         });

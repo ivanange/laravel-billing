@@ -14,7 +14,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('billing_payments', function (Blueprint $table) {
+        Schema::table($this->payments(), function (Blueprint $table) {
             $table->timestamp('refund_started_at')->nullable()->after('refunded_by');
             $table->timestamp('refund_resolved_at')->nullable()->after('refund_started_at');
             $table->unsignedBigInteger('refund_resolved_by')->nullable()->after('refund_resolved_at');
@@ -24,8 +24,14 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('billing_payments', function (Blueprint $table) {
+        Schema::table($this->payments(), function (Blueprint $table) {
             $table->dropColumn(['refund_started_at', 'refund_resolved_at', 'refund_resolved_by', 'refund_resolution']);
         });
+    }
+
+    /** The table's name before or after the 2026_12_23_000001 rename. The column tells our table from an app's own. */
+    private function payments(): string
+    {
+        return Schema::hasColumn('tally_payments', 'gateway_instance_id') ? 'tally_payments' : 'billing_payments';
     }
 };

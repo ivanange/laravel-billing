@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('billing_gateway_instances', function (Blueprint $table) {
+        Schema::create('tally_gateway_instances', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('provider', 64)->index();
@@ -22,22 +22,22 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('billing_calendars', function (Blueprint $table) {
+        Schema::create('tally_calendars', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->timestamps();
         });
 
-        Schema::create('billing_calendar_periods', function (Blueprint $table) {
+        Schema::create('tally_calendar_periods', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('calendar_id')->constrained('billing_calendars')->cascadeOnDelete();
+            $table->foreignId('calendar_id')->constrained('tally_calendars')->cascadeOnDelete();
             $table->string('label');
             $table->date('starts_on');
             $table->date('ends_on');
             $table->timestamps();
         });
 
-        Schema::create('billing_plans', function (Blueprint $table) {
+        Schema::create('tally_plans', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->text('description')->nullable();
@@ -49,24 +49,24 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('billing_plan_prices', function (Blueprint $table) {
+        Schema::create('tally_plan_prices', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('plan_id')->constrained('billing_plans')->cascadeOnDelete();
+            $table->foreignId('plan_id')->constrained('tally_plans')->cascadeOnDelete();
             $table->string('label');
             $table->string('duration_unit', 16)->nullable();
             $table->unsignedSmallInteger('duration_count')->nullable();
-            $table->foreignId('calendar_id')->nullable()->constrained('billing_calendars')->nullOnDelete();
+            $table->foreignId('calendar_id')->nullable()->constrained('tally_calendars')->nullOnDelete();
             $table->unsignedBigInteger('amount');
             $table->unsignedInteger('sort')->default(0);
             $table->timestamps();
         });
 
-        Schema::create('billing_subscriptions', function (Blueprint $table) {
+        Schema::create('tally_subscriptions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('plan_id')->constrained('billing_plans')->restrictOnDelete();
+            $table->foreignId('plan_id')->constrained('tally_plans')->restrictOnDelete();
             $table->morphs('billable');
             $table->nullableMorphs('payer');
-            $table->foreignId('gateway_instance_id')->nullable()->constrained('billing_gateway_instances')->restrictOnDelete();
+            $table->foreignId('gateway_instance_id')->nullable()->constrained('tally_gateway_instances')->restrictOnDelete();
             $table->string('status', 16)->default('active');
             $table->date('paid_until')->nullable()->index();
             $table->date('expiry_notified_for')->nullable();
@@ -75,9 +75,9 @@ return new class extends Migration
             $table->unique(['plan_id', 'billable_type', 'billable_id']);
         });
 
-        Schema::create('billing_coverage_periods', function (Blueprint $table) {
+        Schema::create('tally_coverage_periods', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('subscription_id')->constrained('billing_subscriptions')->restrictOnDelete();
+            $table->foreignId('subscription_id')->constrained('tally_subscriptions')->restrictOnDelete();
             $table->morphs('billable');
             $table->date('starts_on');
             $table->date('ends_on');
@@ -91,10 +91,10 @@ return new class extends Migration
             $table->index(['status', 'starts_on', 'grace_ends_on']);
         });
 
-        Schema::create('billing_payments', function (Blueprint $table) {
+        Schema::create('tally_payments', function (Blueprint $table) {
             $table->id();
             $table->nullableMorphs('payer');
-            $table->foreignId('gateway_instance_id')->constrained('billing_gateway_instances')->restrictOnDelete();
+            $table->foreignId('gateway_instance_id')->constrained('tally_gateway_instances')->restrictOnDelete();
             $table->string('method', 64);
             $table->unsignedBigInteger('amount');
             $table->char('currency', 3);
@@ -114,10 +114,10 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('billing_payment_allocations', function (Blueprint $table) {
+        Schema::create('tally_payment_allocations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('payment_id')->constrained('billing_payments')->restrictOnDelete();
-            $table->foreignId('coverage_period_id')->constrained('billing_coverage_periods')->restrictOnDelete();
+            $table->foreignId('payment_id')->constrained('tally_payments')->restrictOnDelete();
+            $table->foreignId('coverage_period_id')->constrained('tally_coverage_periods')->restrictOnDelete();
             $table->unsignedBigInteger('amount');
             $table->timestamps();
         });
@@ -125,14 +125,21 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('billing_payment_allocations');
-        Schema::dropIfExists('billing_payments');
-        Schema::dropIfExists('billing_coverage_periods');
-        Schema::dropIfExists('billing_subscriptions');
-        Schema::dropIfExists('billing_plan_prices');
-        Schema::dropIfExists('billing_plans');
-        Schema::dropIfExists('billing_calendar_periods');
-        Schema::dropIfExists('billing_calendars');
-        Schema::dropIfExists('billing_gateway_instances');
+        // Rolling back the 2026_12_23_000001 rename has already restored the old names.
+        $prefix = Schema::hasColumn('tally_payments', 'gateway_instance_id') ? 'tally_' : 'billing_';
+
+        foreach ([
+            'payment_allocations',
+            'payments',
+            'coverage_periods',
+            'subscriptions',
+            'plan_prices',
+            'plans',
+            'calendar_periods',
+            'calendars',
+            'gateway_instances',
+        ] as $table) {
+            Schema::dropIfExists($prefix.$table);
+        }
     }
 };

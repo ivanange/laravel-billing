@@ -380,7 +380,7 @@ Sections 13.2 to 13.10 detail v0.3.0. Sections 13.11 to 13.18 cover the later re
 - **UUID/ULID keys.** `billing.keys.billable` and `billing.keys.user` (`int` | `uuid` | `ulid`) are read by the create-table migration to choose `morphs`/`uuidMorphs`/`ulidMorphs` and the type of `recorded_by`, `confirmed_by`, `voided_by` and `refunded_by`. They only take effect on a fresh install; the README and `UPGRADE.md` say so. `PayLinks` and `OnlinePaymentSettler` stop assuming integer billable ids.
 - **Named exceptions.** Subclasses of `BillingException`, thrown from the existing named constructors, so current `catch (BillingException)` code keeps working: `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported`, `GatewayNotOffered`, `SubscriptionNotResumable`.
 - **Money.** `Money::formatUsing(?Closure)` overrides formatting. `Money::toMinor()` parses decimal strings digit by digit instead of going through `float` (today `(float) $major * 10 ** n` can round wrongly for large or many-decimal amounts).
-- **Table names are fixed, not configurable** (decided 2026-11-16). Every table carries one distinctive, readable prefix so it cannot clash with the host app or another package. The prefix will be `tally_` (decided 2026-12-23; today it is `billing_`). One migration renames the tables, before v0.3.0.
+- **Table names are fixed, not configurable** (decided 2026-11-16). Every table carries one distinctive, readable prefix so it cannot clash with the host app or another package. The prefix is `tally_` (decided 2026-12-23; it was `billing_` up to v0.2.0). Migration `2026_12_23_000001` renames the tables of existing installs.
 
 ### 13.3 Subscription lifecycle (step 4b)
 
@@ -403,8 +403,8 @@ New service `SubscriptionManager`. Every method runs in one transaction with the
 
 ### 13.4 Receipts (step 4c)
 
-- **One receipt per confirmed payment.** New columns on `billing_payments`: `receipt_number` (nullable, unique) and `receipt_issued_at`. No separate table: a receipt is a view of the payment, its payer, its allocations and their periods.
-- **Numbering.** New table `billing_sequences` (`key` unique, `next`). `ReceiptNumberer::next()` locks the row with `lockForUpdate`, so numbers are gapless and safe under concurrency. (Cashier Mollie's `Order::count() + 1` with no unique index is the pattern to avoid.) Format from `billing.receipts.number_format`, default `RCT-{year}-{seq:6}`; the sequence key includes the year when the format does, so it restarts each year.
+- **One receipt per confirmed payment.** New columns on `tally_payments`: `receipt_number` (nullable, unique) and `receipt_issued_at`. No separate table: a receipt is a view of the payment, its payer, its allocations and their periods.
+- **Numbering.** New table `tally_sequences` (`key` unique, `next`). `ReceiptNumberer::next()` locks the row with `lockForUpdate`, so numbers are gapless and safe under concurrency. (Cashier Mollie's `Order::count() + 1` with no unique index is the pattern to avoid.) Format from `billing.receipts.number_format`, default `RCT-{year}-{seq:6}`; the sequence key includes the year when the format does, so it restarts each year.
 - **When it is issued.** Inside the confirming transaction, in both `PaymentConfirmer` and `OnlinePaymentSettler`. A voided or refunded payment keeps its number; the document then shows the status. For payments confirmed before the upgrade, `billing:issue-receipts` assigns numbers in `confirmed_at` order. It is a command, not part of the migration, so a large table does not block a deploy.
 - **Rendering.** Contract `ReceiptRenderer::render(Payment $payment): string` (PDF bytes), bound from `billing.receipts.renderer`. `DompdfReceiptRenderer` is the default when `dompdf/dompdf` is installed (`suggest` + `require-dev`, chroot limited to the package views, remote files off). Without it the receipt is HTML only and the PDF route returns 404. The view `billing::receipts.show` is publishable and translated. Seller name, address, tax number and logo come from `billing.receipts.seller`.
 - **Routes** (in the `admin` and `pay` groups of §13.2):
@@ -425,10 +425,10 @@ New service `SubscriptionManager`. Every method runs in one transaction with the
 
 | Table | Change |
 |---|---|
-| `billing_subscriptions` | `cancelled_at`, `cancelled_by`, `cancel_reason`, `switched_from_id` (FK to itself, `nullOnDelete`) |
-| `billing_coverage_periods` | `original_ends_on` |
-| `billing_payments` | `receipt_number` (unique), `receipt_issued_at` |
-| `billing_sequences` (new) | `key` (unique), `next` |
+| `tally_subscriptions` | `cancelled_at`, `cancelled_by`, `cancel_reason`, `switched_from_id` (FK to itself, `nullOnDelete`) |
+| `tally_coverage_periods` | `original_ends_on` |
+| `tally_payments` | `receipt_number` (unique), `receipt_issued_at` |
+| `tally_sequences` (new) | `key` (unique), `next` |
 
 ### 13.7 Corrections to earlier sections
 
@@ -498,7 +498,7 @@ One pull request per step. 4b and 4c both add to the same new migration file, so
 
 ### 13.11 Step 4e: refunds (v0.4.0)
 
-- **Local record.** New table `billing_refunds`: payment, amount, status (`pending | succeeded | failed`), source (`admin | provider`), external id (unique per gateway instance), reason, who, timestamps. `billing_payments` gains `amount_refunded`. A payment is `refunded` when `amount_refunded = amount`; before that it stays `confirmed` and `isPartiallyRefunded()` is true.
+- **Local record.** New table `tally_refunds`: payment, amount, status (`pending | succeeded | failed`), source (`admin | provider`), external id (unique per gateway instance), reason, who, timestamps. `tally_payments` gains `amount_refunded`. A payment is `refunded` when `amount_refunded = amount`; before that it stays `confirmed` and `isPartiallyRefunded()` is true.
 - **Which days go back.** This is the rule `PaymentRefunder` says is missing today. Two modes:
   - *By period:* the admin ticks coverage periods of the payment; the amount is the sum of their allocations and those periods become `void`.
   - *Amount only:* any amount up to what is left; cover is unchanged (a goodwill refund).
@@ -509,7 +509,7 @@ One pull request per step. 4b and 4c both add to the same new migration file, so
 
 ### 13.12 Step 4f: trials (v0.4.0)
 
-- `billing_plans.trial_days` (default 0) and `billing_coverage_periods.kind` (`paid | trial`, default `paid`).
+- `tally_plans.trial_days` (default 0) and `tally_coverage_periods.kind` (`paid | trial`, default `paid`).
 - `SubscriptionManager::startTrial($billable, $plan, ?int $days = null)` creates the subscription and one `paid`-status period of kind `trial`, amount 0, with no payment. One trial per billable and plan, ever.
 - Because the trial is ordinary cover, `covered()` is true during it, `CoverageExpiring` fires before it ends, and the first payment's default start is the day after it.
 - `onTrial()` predicate and scope; `TrialStarted` event; a *Start trial* Filament action. Revenue figures exclude `trial` periods.
@@ -522,7 +522,7 @@ One pull request per step. 4b and 4c both add to the same new migration file, so
 
 ### 13.14 Step 4h: features and quotas (v0.5.0)
 
-- **Tables:** `billing_features` (key unique, name, type `flag | quota`, reset unit and count); `billing_plan_features` (plan, feature, limit, null = unlimited); `billing_feature_usage` (subscription, feature, window start and end, used; unique per subscription, feature and window); `billing_feature_grants` (top-ups: billable, feature, amount, remaining, expiry).
+- **Tables:** `tally_features` (key unique, name, type `flag | quota`, reset unit and count); `tally_plan_features` (plan, feature, limit, null = unlimited); `tally_feature_usage` (subscription, feature, window start and end, used; unique per subscription, feature and window); `tally_feature_grants` (top-ups: billable, feature, amount, remaining, expiry).
 - **API on `HasBilling`:** `hasFeature($key)`, `canUse($key, $n = 1)`, `consume($key, $n = 1)`, `remaining($key)`, `grant($key, $amount, $expiresOn)`. An entitlement requires cover on that day.
 - **Windows** are anchored to the start of the current coverage period and advance by the feature's reset interval.
 - **Atomic.** `consume` is one conditional update (`used + n <= limit`) inside a transaction, with grants spent oldest-expiry first. Both laravelcm and soulbscription read, check and write without a lock, so concurrent calls can overdraw; this is the mistake to avoid.
@@ -530,18 +530,18 @@ One pull request per step. 4b and 4c both add to the same new migration file, so
 
 ### 13.15 Step 4i: invoices and automatic renewal (v0.5.0)
 
-- **Invoice = a bill before payment.** `billing_invoices`: number (own sequence in `billing_sequences`), billable, payer, subscription, plan price, term, lines, amount, currency, due date, status (`open | paid | void | uncollectible`). A pay link can point at an invoice; the payment that settles it creates the cover exactly as today, and the receipt refers to the invoice.
-- **Renewal.** `billing_subscriptions.auto_renew`. `billing:renew` (daily) issues an invoice for the next term, at the last price preset used, `billing.renewal.days_before` days before `paid_until`, and fires `InvoiceIssued` so the app can send the pay link by SMS or e-mail. Running it twice issues one invoice.
-- **Stored payment methods.** New capability `ChargesStoredMethod` (`charge(GatewayInstance, StoredMethod, PaymentIntent): ChargeResult`) and table `billing_payment_methods` (payer, gateway instance, encrypted token, brand, last four, expiry). Paystack implements it with the reusable authorization its verify response returns, stored only with the payer's consent on the pay page. NotchPay, Hubtel and offline have no such thing, so their renewals are invoice plus reminder.
+- **Invoice = a bill before payment.** `tally_invoices`: number (own sequence in `tally_sequences`), billable, payer, subscription, plan price, term, lines, amount, currency, due date, status (`open | paid | void | uncollectible`). A pay link can point at an invoice; the payment that settles it creates the cover exactly as today, and the receipt refers to the invoice.
+- **Renewal.** `tally_subscriptions.auto_renew`. `billing:renew` (daily) issues an invoice for the next term, at the last price preset used, `billing.renewal.days_before` days before `paid_until`, and fires `InvoiceIssued` so the app can send the pay link by SMS or e-mail. Running it twice issues one invoice.
+- **Stored payment methods.** New capability `ChargesStoredMethod` (`charge(GatewayInstance, StoredMethod, PaymentIntent): ChargeResult`) and table `tally_payment_methods` (payer, gateway instance, encrypted token, brand, last four, expiry). Paystack implements it with the reusable authorization its verify response returns, stored only with the payer's consent on the pay page. NotchPay, Hubtel and offline have no such thing, so their renewals are invoice plus reminder.
 - **Retries.** A failed automatic charge is retried on `billing.renewal.retry_days` (default 1, 3, 7 days after the due date), firing `RenewalFailed` each time, then the invoice becomes `uncollectible` and `InvoiceUncollectible` fires. Cover simply lapses through the existing grace rules; nothing is cancelled automatically.
 
 ### 13.16 Step 4j: tax, coupons, credit, proration (v0.6.0)
 
 Builds on invoices, which give every adjustment a line to live on.
 
-- **Tax.** `billing_plans.tax_rate` (basis points) and `prices_include_tax`; a billable may override the rate through an optional `billingTaxRate()` method. Invoices and receipts show net, tax and gross per line; amounts are stored, not recomputed.
-- **Coupons.** `billing_coupons` (code, percent or fixed amount with currency, redemption limits, expiry, optional plan restriction) and `billing_coupon_redemptions`. Applied on the pay page, the record-payment form and renewal invoices; a redemption is counted under a row lock.
-- **Credit balance.** `billing_credit_entries`: a signed ledger per payer and currency (source: overpayment, plan change, manual adjustment, refund kept as credit). The balance is the sum, and it is applied to the next invoice before any charge.
+- **Tax.** `tally_plans.tax_rate` (basis points) and `prices_include_tax`; a billable may override the rate through an optional `billingTaxRate()` method. Invoices and receipts show net, tax and gross per line; amounts are stored, not recomputed.
+- **Coupons.** `tally_coupons` (code, percent or fixed amount with currency, redemption limits, expiry, optional plan restriction) and `tally_coupon_redemptions`. Applied on the pay page, the record-payment form and renewal invoices; a redemption is counted under a row lock.
+- **Credit balance.** `tally_credit_entries`: a signed ledger per payer and currency (source: overpayment, plan change, manual adjustment, refund kept as credit). The balance is the sum, and it is applied to the next invoice before any charge.
 - **Proration.** `changePlan(now: true)` credits the unused amount it already computes in step 4b.
 
 ### 13.17 Order of the later steps

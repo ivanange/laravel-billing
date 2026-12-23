@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CalendarPeriod extends Model
 {
-    protected $table = 'billing_calendar_periods';
+    protected $table = 'tally_calendar_periods';
 
     protected $fillable = ['calendar_id', 'label', 'starts_on', 'ends_on'];
 

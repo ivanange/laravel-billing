@@ -9,7 +9,7 @@ Last updated: 2026-12-23. `main` holds v0.2.0, phase 3, the audit fixes and in-p
 | 1 Offline payments | Shipped (v0.1.0). Audited 2026-11-16; defects fixed on `main`. |
 | 2 Online: Paystack, webhooks, pay links | Shipped (v0.2.0). Audited; defects fixed on `main`. |
 | 3 NotchPay, Hubtel | On `main`, untagged. Audited; defects fixed on `main`. Stripe and PayPal were not built (see below). |
-| 4 Gap closure (`DESIGN.md` §13) | Planned and approved in outline. Next: the table prefix, then step 4a. |
+| 4 Gap closure (`DESIGN.md` §13) | Planned and approved in outline. The table prefix is done; next is step 4a. |
 | In-person payments (outside the phases) | On `main`, untagged: contracts, service, fake terminal, and a Stripe Terminal proof of concept in test mode only. |
 
 ## The audit
@@ -30,11 +30,11 @@ Main fixes:
 
 ### Verification
 
-Checked on 2026-12-23, at the merge of the Stripe proof of concept.
+Checked on 2026-12-23, with the table rename.
 
 | Check | Result |
 |---|---|
-| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 318 tests: 313 pass, 5 skipped (live sandbox tests, no keys) |
+| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 327 tests: 322 pass, 5 skipped (live sandbox tests, no keys) |
 | Pint, Larastan level 6 | Clean |
 | CI on GitHub | All jobs pass on `main` |
 | Live sandbox tests | Not run (no keys) |
@@ -65,10 +65,9 @@ Checked on 2026-12-23, at the merge of the Stripe proof of concept.
 
 - Plan: `DESIGN.md` §13. Steps 4a–4d (v0.3.0) are detailed; 4e–4j are outlines, to be planned when their turn comes.
 - Step 4a (model swapping) was started and paused. That partial work is **not on `main` and not pushed**: it is a local git stash on the author's machine ("phase-4a paused work").
-- The table prefix becomes `tally_` (decided 2026-12-23). Table names stay fixed, not configurable.
+- The table prefix is now `tally_` (decided 2026-12-23). Table names stay fixed, not configurable. The paused step 4a work predates the rename: check it for old table names.
 
 ## Next steps, in order
 
-1. Rename the table prefix to `tally_`.
-2. Run the Stripe sandbox test once a test key is available.
-3. Resume phase 4 at step 4a.
+1. Run the Stripe sandbox test once a test key is available.
+2. Resume phase 4 at step 4a.

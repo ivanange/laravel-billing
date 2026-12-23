@@ -46,7 +46,7 @@ use Ivanange\Billing\Support\Money;
  */
 class Payment extends Model
 {
-    protected $table = 'billing_payments';
+    protected $table = 'tally_payments';
 
     protected $fillable = [
         'payer_type', 'payer_id', 'gateway_instance_id', 'method', 'amount', 'currency', 'status',
@@ -98,7 +98,7 @@ class Payment extends Model
      */
     public function coveragePeriods(): BelongsToMany
     {
-        return $this->belongsToMany(CoveragePeriod::class, 'billing_payment_allocations')->withPivot('amount')->withTimestamps();
+        return $this->belongsToMany(CoveragePeriod::class, 'tally_payment_allocations')->withPivot('amount')->withTimestamps();
     }
 
     /**

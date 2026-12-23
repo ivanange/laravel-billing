@@ -24,7 +24,7 @@ class Plan extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'billing_plans';
+    protected $table = 'tally_plans';
 
     protected $fillable = ['name', 'description', 'currency', 'grace_days', 'billable_type', 'is_active'];
 

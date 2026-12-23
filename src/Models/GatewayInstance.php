@@ -30,7 +30,7 @@ class GatewayInstance extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'billing_gateway_instances';
+    protected $table = 'tally_gateway_instances';
 
     /** is_active is not fillable: use GatewayActivation so the one-per-provider rule holds. */
     protected $fillable = ['name', 'provider', 'credentials', 'settings', 'enabled_methods', 'currencies', 'sort'];
