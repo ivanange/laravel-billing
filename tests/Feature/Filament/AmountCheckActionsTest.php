@@ -56,6 +56,40 @@ class AmountCheckActionsTest extends FilamentTestCase
         Livewire::test(ViewPayment::class, ['record' => $payment->id])->assertSee('Expected amount')->assertSee(Money::format(1500, 'GHS'));
     }
 
+    public function test_an_amount_the_provider_corrects_meanwhile_is_not_accepted_unseen(): void
+    {
+        $payment = $this->toCheck(1400);
+        $page = Livewire::test(ViewPayment::class, ['record' => $payment->id])->mountAction('acceptAmount');
+
+        $this->reportAgain($payment, 200);
+        $page->callMountedAction()->assertNotified('The provider reports another amount. Check the amount shown now, then try again.');
+        $this->assertSame([PaymentStatus::AmountToCheck, 1500], [$payment->refresh()->status, $payment->amount]);
+
+        // The window closed. Opened again, it shows the new amount, which can be accepted.
+        $page->assertActionNotMounted()->callAction('acceptAmount');
+        $this->assertSame([PaymentStatus::Confirmed, 200], [$payment->refresh()->status, $payment->amount]);
+    }
+
+    public function test_a_typed_amount_is_refused_when_the_provider_gives_its_own_meanwhile(): void
+    {
+        $payment = $this->toCheck(null);
+        $page = Livewire::test(ViewPayment::class, ['record' => $payment->id])
+            ->mountAction('acceptAmount')->setActionData(['amount' => '14.50', 'currency' => 'same']);
+
+        $this->reportAgain($payment, 200);
+        $page->callMountedAction();
+
+        $this->assertSame([PaymentStatus::AmountToCheck, 200], [$payment->refresh()->status, $payment->reportedAmount()]);
+    }
+
+    private function reportAgain(Payment $payment, int $amount): void
+    {
+        app(OnlinePaymentSettler::class)->settle(
+            Payment::query()->findOrFail($payment->id),
+            new ChargeResult(ChargeStatus::Succeeded, (string) $payment->reference, $amount, 'GHS', 'x'),
+        );
+    }
+
     public function test_an_unreadable_amount_is_typed_and_another_currency_is_refused(): void
     {
         $payment = $this->toCheck(null);

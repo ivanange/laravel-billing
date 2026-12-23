@@ -80,7 +80,7 @@ return [
         'plan_other_currency' => 'Cette formule utilise une autre devise.',
         'amount_not_to_check' => 'Ce paiement n’a pas de montant à vérifier.',
         'amount_other_currency' => 'Ce paiement n’est pas en :currency : il ne peut pas être accepté. Clôturez-le plutôt.',
-        'amount_reported_by_provider' => 'Le prestataire a indiqué le montant reçu. Il ne peut pas être modifié ici.',
+        'amount_reported_by_provider' => 'Le prestataire indique un autre montant. Vérifiez le montant affiché maintenant, puis réessayez.',
         'amount_being_checked' => 'Nous avons reçu votre paiement. Nous vérifions le montant.',
         'self_accepted_amount' => 'Vous avez saisi ce montant : une autre personne doit l’accepter.',
         'not_voidable' => 'Seuls les paiements en attente de confirmation ou confirmés peuvent être annulés. Les paiements en ligne en cours se règlent chez le fournisseur ; remboursez un paiement en ligne confirmé s’il faut rendre l’argent.',

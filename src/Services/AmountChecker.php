@@ -40,9 +40,12 @@ class AmountChecker
     /**
      * Accepts the amount received and gives the cover.
      *
+     * Pass the amount shown to the person: if the provider reported another
+     * one meanwhile, it is refused.
+     *
      * When the provider did not give a readable amount and currency, staff
      * pass the ones they see there. With the second-person rule on, that only
-     * stores them: another person accepts by calling this without an amount.
+     * stores them: another person accepts by calling this with the same amount, or none.
      */
     public function accept(Payment $payment, ?Authenticatable $by, ?int $amount = null, ?string $currency = null): Payment
     {
@@ -64,13 +67,13 @@ class AmountChecker
                 throw BillingException::because('confirmer_required');
             }
 
-            if ($locked->reportedAmount() === null && $amount !== null) {
+            if ($locked->reportedAmount() === null && $amount !== null && ($amount !== $locked->receivedAmount() || ! $this->sameCurrency($locked, $currency))) {
                 $this->enter($locked, $by, $amount, $currency);
 
                 if ($secondPerson) {
                     return [$locked, null];
                 }
-            } elseif ($amount !== null && $amount !== $locked->reportedAmount()) {
+            } elseif ($amount !== null && $amount !== $locked->receivedAmount()) {
                 throw BillingException::because('amount_reported_by_provider');
             }
 
@@ -141,9 +144,14 @@ class AmountChecker
             });
     }
 
+    private function sameCurrency(Payment $payment, ?string $currency): bool
+    {
+        return $currency !== null && strtoupper($currency) === strtoupper($payment->currency);
+    }
+
     private function enter(Payment $payment, ?Authenticatable $by, int $amount, ?string $currency): void
     {
-        if ($currency === null || strtoupper($currency) !== strtoupper($payment->currency)) {
+        if (! $this->sameCurrency($payment, $currency)) {
             throw BillingException::because('amount_other_currency', ['currency' => $payment->currency]);
         }
 

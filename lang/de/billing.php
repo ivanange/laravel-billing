@@ -80,7 +80,7 @@ return [
         'plan_other_currency' => 'Dieser Tarif verwendet eine andere Währung.',
         'amount_not_to_check' => 'Bei dieser Zahlung ist kein Betrag zu prüfen.',
         'amount_other_currency' => 'Diese Zahlung ist nicht in :currency und kann deshalb nicht angenommen werden. Schließen Sie sie stattdessen ab.',
-        'amount_reported_by_provider' => 'Der Anbieter hat den erhaltenen Betrag gemeldet. Er kann hier nicht geändert werden.',
+        'amount_reported_by_provider' => 'Der Anbieter meldet einen anderen Betrag. Prüfen Sie den jetzt angezeigten Betrag und versuchen Sie es erneut.',
         'amount_being_checked' => 'Wir haben Ihre Zahlung erhalten. Wir prüfen den Betrag.',
         'self_accepted_amount' => 'Sie haben diesen Betrag eingegeben, daher muss jemand anderes ihn annehmen.',
         'not_voidable' => 'Nur Zahlungen, die auf Bestätigung warten oder bestätigt sind, können storniert werden. Laufende Online-Zahlungen werden beim Anbieter abgeschlossen; erstatten Sie bestätigte Online-Zahlungen, wenn Geld zurück soll.',
