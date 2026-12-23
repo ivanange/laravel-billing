@@ -323,6 +323,8 @@ The Filament `PayLinkAction` generates a link and copies it to the clipboard.
 - **The repository is unmaintained.** Last push 2024-06, 86 open issues.
 - **Recommendation:** when Stripe is needed, write a thin in-package `Omnipay\StripeCheckout` driver, the same way as NotchPay and Hubtel: `POST /v1/checkout/sessions` with `client_reference_id`, `GET` the session to verify, and verify webhooks with the `Stripe-Signature` header (`t=…,v1=` HMAC-SHA256).
 
+**Exception: in-person payments.** The decision above is about online payments and does not change. Its reasons are the redirect flow and the Omnipay drivers, and in-person payments use neither: the card is read by a terminal and the provider is called through the `ChargesInPerson` contract. Stripe is therefore the planned first in-person provider, as a proof of concept in test mode only. See `openspec/changes/add-in-person-payments`.
+
 **PayPal: skipped.** `omnipay/paypal` 3.0.2 (2018) targets the legacy NVP/Express Checkout and REST v1 APIs.
 
 ### 12.7 Critical paths & live test scenarios (extends §10)
