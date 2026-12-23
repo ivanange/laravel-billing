@@ -10,6 +10,7 @@ The project owner chose Stripe for this proof of concept, in person only and in 
 
 - Add `StripeTerminalProvider`, which takes a card through a device running the Stripe Terminal SDK, Tap to Pay included.
 - It accepts test keys only. A live key is refused before any request is sent, and an answer or webhook about a live payment is refused too.
+- It refuses to work in an app's `production` environment.
 - It is not registered by default. An app adds it to `billing.providers`.
 - No Stripe SDK and no `omnipay/stripe`: the driver makes five kinds of HTTP call.
 

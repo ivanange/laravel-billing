@@ -13,6 +13,11 @@ The system SHALL refuse to use the Stripe in-person provider with anything but a
 - **WHEN** the gateway holds a live secret key
 - **THEN** the operation is refused and no request is sent to Stripe
 
+#### Scenario: Production environment
+- **WHEN** the app runs in the `production` environment
+- **THEN** every operation is refused and no request is sent to Stripe
+- **AND** a webhook is rejected and the payment does not change
+
 #### Scenario: Live event
 - **WHEN** a correctly signed webhook says it is about a live payment
 - **THEN** it is rejected and the payment does not change
