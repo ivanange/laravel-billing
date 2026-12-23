@@ -49,6 +49,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - `PaymentRefunder::resolveStuck()`, `PaymentRefunder::resolvableAt()`, `ResolveStuckRefundAction`, `GatewayOutcomeUnknown`.
 - Payments list: failure reason column and filter; the navigation badge also counts refunds in progress.
 - CI runs the suite on MySQL 8.4 and PostgreSQL 17; the test bootstrap reads `DB_CONNECTION` (and `DB_*`) to pick the database, SQLite in memory by default.
+- The dev requirements include `ext-gd`, which the proof-upload tests need, and a test fails if the suite runs on another database than the one requested.
 - `CHANGELOG.md`.
 
 ### Fixed

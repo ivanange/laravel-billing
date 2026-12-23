@@ -148,6 +148,14 @@ vendor/bin/pint --test
 composer analyse        # Larastan level 6
 ```
 
+The tests need PHP's GD extension. They run on SQLite in memory; to use another database, set Laravel's
+`DB_*` variables (the database must exist and be disposable, the tests drop its tables):
+
+```bash
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=billing_test \
+DB_USERNAME=billing DB_PASSWORD=secret vendor/bin/phpunit
+```
+
 ## Roadmap
 
 Released, in progress and planned work: [ROADMAP.md](ROADMAP.md).
