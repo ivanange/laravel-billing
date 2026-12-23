@@ -71,7 +71,7 @@ return [
         'refund_sent_not_recorded' => 'The provider accepted this refund, so the money has gone back, but it could not be recorded here. This payment needs attention: check it with the provider, then settle it with “Settle stuck refund”.',
         'amount_not_to_check' => 'This payment has no amount to check.',
         'amount_other_currency' => 'This payment is not in :currency, so it cannot be accepted. Close it instead.',
-        'amount_reported_by_provider' => 'The provider gave the amount received. It cannot be changed here.',
+        'amount_reported_by_provider' => 'The provider reports another amount. Check the amount shown now, then try again.',
         'amount_being_checked' => 'We received your payment. We are checking the amount.',
         'self_accepted_amount' => 'You entered this amount, so someone else must accept it.',
         'not_voidable' => 'Only payments awaiting confirmation or confirmed can be voided. Pending online payments settle with the provider; refund confirmed online payments instead of voiding them if money must go back.',

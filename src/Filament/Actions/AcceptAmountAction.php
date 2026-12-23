@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Filament\Actions;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -47,7 +48,10 @@ class AcceptAmountAction extends Action
                     'expected' => $record->formattedAmount(),
                     'reported' => Money::format($record->reportedAmount(), $record->currency),
                 ]))
-            ->schema(fn (Payment $record): array => $record->reportedAmount() === null ? self::fields($record) : [])
+            ->schema(fn (Payment $record): array => $record->reportedAmount() === null ? self::fields($record) : [
+                // What staff read above. If the provider corrects it meanwhile, accepting is refused.
+                Hidden::make('shown')->default($record->reportedAmount()),
+            ])
             ->visible(fn (Payment $record): bool => $record->status === PaymentStatus::AmountToCheck
                 && ! $record->reportedInAnotherCurrency()
                 && $record->reportedAmount() !== 0
@@ -56,14 +60,14 @@ class AcceptAmountAction extends Action
                 Gate::authorize('billing.confirm', $record);
 
                 try {
-                    $amount = isset($data['amount']) ? Money::toMinor((string) $data['amount'], $record->currency) : null;
-                    // The figure a colleague typed, unchanged: this accepts it.
-                    $entered = $amount === $record->receivedAmount() ? null : $amount;
+                    $amount = isset($data['amount']) ? Money::toMinor((string) $data['amount'], $record->currency) : (int) ($data['shown'] ?? 0);
 
-                    app(AmountChecker::class)->accept($record, auth()->user(), $entered, $entered === null ? null : $record->currency);
+                    app(AmountChecker::class)->accept($record, auth()->user(), $amount, $record->currency);
                 } catch (BillingException $e) {
                     Notification::make()->danger()->title($e->getMessage())->send();
-                    $action->halt();
+
+                    // A typed form stays open to be corrected. The other one closes: it holds the old figure.
+                    isset($data['amount']) ? $action->halt() : $action->cancel();
 
                     return;
                 }
