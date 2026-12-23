@@ -15,11 +15,11 @@
 
 ## 3. Fake provider
 
-- [ ] 3.1 Add the fake provider and the scriptable terminal
+- [x] 3.1 Add the fake provider and the scriptable terminal
 - [x] 3.2 Refuse test-only providers outside the testing environment
 
 ## 4. Tests and documentation
 
-- [ ] 4.1 Cover approval, decline, retry, cancel, timeout, mismatch, late, duplicate and out-of-order webhooks, refund and reconciliation
+- [x] 4.1 Cover approval, decline, retry, cancel, timeout, mismatch, late, duplicate and out-of-order webhooks, refund and reconciliation
 - [ ] 4.2 Document the flow and the fake in the README
 - [ ] 4.3 Add the in-person exception to ROADMAP.md and docs/DESIGN.md, leaving the online exclusion unchanged
