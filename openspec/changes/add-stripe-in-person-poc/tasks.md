@@ -4,7 +4,8 @@
 
 - [ ] 1.1 Add `StripeTerminalProvider`: device, start, check, cancel, refund and webhooks
 - [ ] 1.2 Refuse live keys, live answers and live events
-- [ ] 1.3 Add its labels in English, French and German
+- [ ] 1.3 Redact restricted keys, webhook secrets and client secrets from stored provider messages
+- [ ] 1.4 Add its labels in English, French and German
 
 ## 2. Tests and documentation
 

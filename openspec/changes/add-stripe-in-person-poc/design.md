@@ -51,9 +51,11 @@ Our payment reference travels in `metadata.payment_reference`. The PaymentIntent
 
 A dropped connection, a 5xx, a 408, a 409, a 429 or an unreadable answer means the outcome is unknown, and the payment stays `refunding`. So does a refund Stripe reports as `pending` or `requires_action`. Only another 4xx, or a refund reported as `failed` or `canceled`, is a refusal.
 
+One 4xx is an exception: `charge_already_refunded`. The money has already gone back, for example from Stripe's dashboard, so the payment also stays `refunding` for a person to settle, instead of returning to `confirmed`.
+
 ### 7. Cancelling can lose the race
 
-Stripe refuses to cancel a PaymentIntent that already succeeded [S4]. When a cancel is refused, the driver reads the PaymentIntent and returns its real state, so a charged card ends as a confirmed payment.
+Stripe refuses to cancel a PaymentIntent that already succeeded [S4]. When a cancel is refused, the driver reads the PaymentIntent and returns its real state, so a charged card ends as a confirmed payment. If the PaymentIntent is neither paid nor cancelled, the driver reports an error and the payment does not change.
 
 ### 8. ISK and UGX are refused
 
