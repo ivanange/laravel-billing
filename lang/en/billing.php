@@ -250,6 +250,7 @@ return [
             'unit' => 'Unit',
             'amount' => 'Price',
             'amount_help' => 'Per billable.',
+            'amount_decimals' => ':currency amounts take at most :decimals decimals.',
         ],
         'record' => [
             'action' => 'Record payment',

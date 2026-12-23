@@ -250,6 +250,7 @@ return [
             'unit' => 'Einheit',
             'amount' => 'Preis',
             'amount_help' => 'Pro Abrechnungsobjekt.',
+            'amount_decimals' => 'Beträge in :currency haben höchstens :decimals Nachkommastellen.',
         ],
         'record' => [
             'action' => 'Zahlung erfassen',
