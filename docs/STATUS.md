@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-18. Branch: `fix/phases-1-3-audit` (not merged). `main` is at v0.2.0 plus phase 3.
+Last updated: 2026-12-23. Branch: `fix/phases-1-3-audit` (not merged). `main` is at v0.2.0 plus phase 3.
 
 ## Where things stand
 
@@ -33,14 +33,13 @@ Main fixes:
 |---|---|
 | PHPUnit on SQLite | 249 tests pass, 4 skipped (live sandbox tests, no keys) |
 | Pint, Larastan level 6 | Clean |
-| PHPUnit on MySQL 8.4 | **Intermittent failures** on 2026-11-16: 1 to 5 tests, all proof-upload tests in `tests/Feature/Filament/RecordPaymentFormTest.php`. Not diagnosed. An earlier run of the same code passed. |
-| PHPUnit on PostgreSQL 17 | **2 failures** on 2026-11-16, same file. Not diagnosed. |
+| PHPUnit on MySQL 8.4 and PostgreSQL 17 | The intermittent proof-upload failures of 2026-11-16 are explained and fixed (2026-12-23). They were not a database problem: suites running at the same time in one checkout emptied each other's fake storage. Each test process now has its own storage folder. |
 | New CI jobs on GitHub | Never run before this push |
 | Live sandbox tests | Not run (no keys) |
 
 ### Known open items on this branch
 
-1. Diagnose the proof-upload test failures on MySQL and PostgreSQL. Do not merge before this.
+1. Composer ignores one advisory, `PKSA-fzw3-cjhk-3239` (openspout, development only). Remove the exemption in `composer.json` once Filament allows a fixed version.
 2. The refund path and the record-payment form were each reworked after review and have not had a second review.
 3. A refund the provider accepts and later fails is still recorded as refunded (planned with refund records, step 4e).
 4. `refund_resolved_*` columns keep only the latest decision on a stuck refund.
@@ -65,7 +64,7 @@ Main fixes:
 
 ## Next steps, in order
 
-1. Fix the MySQL/PostgreSQL test failures; confirm the CI jobs pass on GitHub.
+1. Confirm the CI jobs pass on GitHub.
 2. Second review of the refund path and record form.
 3. Decide on the never-built items above.
 4. Merge, then resume phase 4 at step 4a.
