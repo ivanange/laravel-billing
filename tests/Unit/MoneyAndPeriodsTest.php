@@ -29,6 +29,26 @@ class MoneyAndPeriodsTest extends TestCase
         Money::toMinor('-1', 'GHS');
     }
 
+    public function test_an_amount_the_currency_cannot_hold_is_rejected_not_rounded(): void
+    {
+        $this->assertSame(1050, Money::toMinor('10.50', 'GHS'));
+        $this->assertSame(1999, Money::toMinor(19.99, 'GHS'));
+        $this->assertSame(2000, Money::toMinor('2000.00', 'XAF'));
+        // Large enough for the float error to exceed a fixed tolerance.
+        foreach ([998877665544, 512345678901, 734567890123] as $minor) {
+            $this->assertSame($minor, Money::toMinor(sprintf('%d.%02d', intdiv($minor, 100), $minor % 100), 'GHS'));
+        }
+
+        foreach ([['5000.5', 'XAF'], ['10.999', 'GHS'], ['1.0005', 'KWD']] as [$amount, $currency]) {
+            try {
+                Money::toMinor($amount, $currency);
+                $this->fail("{$amount} {$currency} was rounded.");
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_duration_ends_are_inclusive_and_never_overflow(): void
     {
         $start = CarbonImmutable::parse('2026-01-31');

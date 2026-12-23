@@ -34,13 +34,30 @@ final class Money
             throw new InvalidArgumentException('Amount must be numeric.');
         }
 
-        $minor = (int) round(((float) $major) * (10 ** self::decimals($currency)));
+        $scaled = ((float) $major) * (10 ** self::decimals($currency));
 
-        if ($minor < 0) {
+        if ($scaled < 0) {
             throw new InvalidArgumentException('Amount cannot be negative.');
         }
 
-        return $minor;
+        // Rounding would record an amount nobody typed.
+        if (! self::isWhole($scaled)) {
+            throw new InvalidArgumentException("Amount has more decimals than {$currency} allows.");
+        }
+
+        return (int) round($scaled);
+    }
+
+    /** Whether the currency has enough decimals to hold this amount exactly. */
+    public static function fits(string|int|float $major, string $currency): bool
+    {
+        return is_numeric($major) && self::isWhole(((float) $major) * (10 ** self::decimals($currency)));
+    }
+
+    /** The tolerance grows with the amount, as the float error does. */
+    private static function isWhole(float $scaled): bool
+    {
+        return abs($scaled - round($scaled)) < max(1e-6, abs($scaled) * PHP_FLOAT_EPSILON * 2);
     }
 
     public static function toMajor(int $minor, string $currency): float
