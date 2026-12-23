@@ -9,11 +9,14 @@
             @switch($status)
                 @case(\Ivanange\Billing\Enums\PaymentStatus::Confirmed) {{ __('billing::billing.pay.result.confirmed') }} @break
                 @case(\Ivanange\Billing\Enums\PaymentStatus::Failed) {{ __('billing::billing.pay.result.failed') }} @break
+                @case(\Ivanange\Billing\Enums\PaymentStatus::AmountToCheck) {{ __('billing::billing.pay.result.amount_to_check') }} @break
                 @case(\Ivanange\Billing\Enums\PaymentStatus::Pending) {{ __('billing::billing.pay.result.pending') }} @break
                 @default {{ $status->label() }}
             @endswitch
         </h1>
-        <p class="amount">{{ $payment->formattedAmount() }}</p>
+        @unless ($status === \Ivanange\Billing\Enums\PaymentStatus::AmountToCheck)
+            <p class="amount">{{ $payment->formattedAmount() }}</p>
+        @endunless
         <p class="muted">{{ __('billing::billing.pay.reference', ['reference' => $payment->reference]) }}</p>
         @if (! $checked)
             <p class="muted">{{ __('billing::billing.pay.result.unchecked') }}</p>

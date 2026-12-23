@@ -241,7 +241,8 @@ Subclasses only declare the gateway class, the fields, the methods and the respo
 New `PaymentStatus` cases:
 
 - `pending`: started online, waiting for the provider;
-- `failed`: declined, abandoned or mismatched;
+- `failed`: declined, abandoned or unverifiable;
+- `amount_to_check`: paid, but with another amount or currency, or an amount that cannot be read; staff accept or close it;
 - `refunded`.
 
 ```
@@ -255,7 +256,8 @@ provider ──► POST /billing/webhooks/{instance}    → provider->parseWebho
                                                     instance's secret) → payment by (instance id, reference) → OnlinePaymentSettler
 OnlinePaymentSettler::settle(payment, result)     one DB transaction, payment row locked (lockForUpdate):
   - already confirmed/refunded/void → no-op (duplicate webhook, callback/webhook race)
-  - succeeded: reference, amount and currency must equal the stored payment, else failed + meta.failure
+  - succeeded: reference, amount and currency must equal the stored payment, else
+    amount_to_check + meta.amount_check, no cover, PaymentAmountToCheck (trusted answers only)
     → CoverageAllocator creates the periods (start = day after paid_until at confirmation time) → confirmed
     → ledger refresh; PaymentConfirmed + CoverageExtended after the OUTERMOST commit (DB::afterCommit:
       at once without a transaction, never if a caller's transaction rolls back; every billing event
@@ -263,11 +265,13 @@ OnlinePaymentSettler::settle(payment, result)     one DB transaction, payment ro
   - failed → failed; pending → unchanged
 ```
 
-"Reference" means the provider's own answer names the payment: Paystack's `data.reference`, Hubtel's `data.clientReference`, NotchPay's `transaction.reference`/`trxref` (our reference, or the `trx.…` we looked it up by). An answer that only echoes what we asked confirms nothing. A provider amount that is not a whole number of minor units (`"5000.9"`, 15.004 GHS) is a mismatch; `"5000.00"` is 5000.
+"Reference" means the provider's own answer names the payment: Paystack's `data.reference`, Hubtel's `data.clientReference`, NotchPay's `transaction.reference`/`trxref` (our reference, or the `trx.…` we looked it up by). An answer that only echoes what we asked confirms nothing. A provider amount that is not a whole number of minor units (`"5000.9"`, 15.004 GHS) cannot be read, so it is an amount to check; `"5000.00"` is 5000.
 
 **Why cover is allocated at confirmation, not at checkout:** an abandoned checkout must not reserve dates. Otherwise the payer's retry would hit the overlap guard. `CoverageAllocator` is pulled out of `PaymentRecorder`, so offline and online payments create cover the same way.
 
 **Late success:** a `failed` payment can still become `confirmed` when the provider later reports success for the same reference, because the money was taken. A `void` payment never can.
+
+**Amount to check.** Only a signed webhook or an answer to our own question opens it; an unsigned call only makes us ask the provider, and not again for a payment already to check or settled. `AmountChecker::accept()` locks the row, stores the amount received in `amount` and the one asked for in `expected_amount`, and gives the whole chosen period. An amount staff typed (the provider's could not be read) needs its currency confirmed and, with `second_person` on, another person to accept it. Another currency can only be closed (`PaymentVoider`). A later answer with the right amount confirms the payment; a later failure changes nothing. `OnlineCheckout::start` refuses a new payment for the same billable and plan meanwhile. Payments that failed as `amount_mismatch` in older versions stay failed until staff use **Ask the provider again**.
 
 **`billing:reconcile-payments`** re-verifies `pending` online payments older than `billing.online.verify_after_minutes`. It marks those still pending after `billing.online.abandon_after_minutes` as `failed`: reason `abandoned` when the provider answered "not paid", `unverifiable` when the last check (the one made after the abandon window ended) errored or its answer did not name the payment (that one may really have been paid; staff should check it with the provider). Reasons are the `FailureReason` enum; the column stays a string, so a value this version does not know is shown as stored. Every verify error is logged with the payment id, the instance id and the redacted provider message; an answer about another payment is stored and logged with a fixed message, never the provider's own ("Verification successful" was about someone else). Idempotent.
 
@@ -337,7 +341,7 @@ The Filament `PayLinkAction` generates a link and copies it to the clipboard.
 | 20 | Return URL verifies → confirmed, cover created from paid_until, events fired | happy | `Http::fake` verify response |
 | 21 | Webhook with a valid HMAC-SHA512 → confirmed; a bad or missing signature → 401, no change | security | real HMAC computed in the test |
 | 22 | Duplicate webhook, and callback + webhook for one payment → confirmed once, one set of periods, events once | idempotency | settle twice and assert counts |
-| 23 | Amount or currency mismatch → failed with the reason stored, no cover | security | fake verify returns another amount |
+| 23 | Amount or currency mismatch → amount to check, no cover, one event; accepted by staff → cover once | security | fake verify returns another amount |
 | 24 | Declined or abandoned → failed; the reconcile command fails stale pendings, confirms late successes; void stays void | edge | real artisan command + `Http::fake` |
 | 25 | Webhook for an unknown reference or another instance's payment → 200, nothing changes | edge | HTTP test |
 | 26 | Offline instance on the pay page shows payer instructions and no online submit | happy | HTTP test |

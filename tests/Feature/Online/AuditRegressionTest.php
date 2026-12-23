@@ -347,7 +347,7 @@ class AuditRegressionTest extends TestCase
      */
     public static function paystackDecimalAmounts(): array
     {
-        return ['fractional' => ['1500.9', PaymentStatus::Failed], 'whole decimal' => ['1500.00', PaymentStatus::Confirmed]];
+        return ['fractional' => ['1500.9', PaymentStatus::AmountToCheck], 'whole decimal' => ['1500.00', PaymentStatus::Confirmed]];
     }
 
     #[DataProvider('paystackDecimalAmounts')]
@@ -371,7 +371,7 @@ class AuditRegressionTest extends TestCase
             'status' => 'Paid', 'amount' => 15.004, 'clientReference' => $hubtel->reference, 'transactionId' => 't1',
         ]])]);
         $this->get(route('billing.pay.return', $hubtel->reference))->assertOk();
-        $this->assertSame('amount_mismatch', $hubtel->refresh()->failure_reason, 'sub-pesewa amounts are not rounded into a match');
+        $this->assertSame(PaymentStatus::AmountToCheck, $hubtel->refresh()->status, 'sub-pesewa amounts are not rounded into a match');
     }
 
     public function test_a_large_hubtel_amount_with_decimals_is_confirmed(): void

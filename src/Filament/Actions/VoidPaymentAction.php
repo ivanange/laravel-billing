@@ -9,6 +9,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
+use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\PaymentVoider;
@@ -25,10 +26,10 @@ class VoidPaymentAction extends Action
         parent::setUp();
 
         $this
-            ->label(__('billing::billing.ui.payment.void'))
+            ->label(fn (?Payment $record): string => __($record?->status === PaymentStatus::AmountToCheck ? 'billing::billing.ui.payment.close_check' : 'billing::billing.ui.payment.void'))
             ->icon(Heroicon::OutlinedXCircle)
             ->color('danger')
-            ->modalDescription(__('billing::billing.ui.payment.void_help'))
+            ->modalDescription(fn (?Payment $record): string => __($record?->status === PaymentStatus::AmountToCheck ? 'billing::billing.ui.payment.close_check_help' : 'billing::billing.ui.payment.void_help'))
             ->schema([
                 Textarea::make('reason')->label(__('billing::billing.ui.payment.void_reason'))->required()->maxLength(1000),
             ])

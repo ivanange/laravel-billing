@@ -21,6 +21,8 @@ use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
+use Ivanange\Billing\Filament\Actions\AcceptAmountAction;
+use Ivanange\Billing\Filament\Actions\AskProviderAgainAction;
 use Ivanange\Billing\Filament\Actions\ConfirmPaymentAction;
 use Ivanange\Billing\Filament\Actions\RefundPaymentAction;
 use Ivanange\Billing\Filament\Actions\ResolveStuckRefundAction;
@@ -91,7 +93,9 @@ class PaymentResource extends Resource
 
     public static function getNavigationBadgeColor(): ?string
     {
-        return self::needingAttention()['refunding'] > 0 ? 'danger' : null;
+        $counts = self::needingAttention();
+
+        return $counts['refunding'] + $counts['to_check'] > 0 ? 'danger' : null;
     }
 
     public static function getNavigationBadgeTooltip(): ?string
@@ -100,12 +104,12 @@ class PaymentResource extends Resource
     }
 
     /**
-     * @return array{awaiting: int, refunding: int}
+     * @return array{awaiting: int, refunding: int, to_check: int}
      */
     private static function needingAttention(): array
     {
         $counts = Billing::query('payment')
-            ->whereIn('status', [PaymentStatus::Recorded->value, PaymentStatus::Refunding->value])
+            ->whereIn('status', [PaymentStatus::Recorded->value, PaymentStatus::Refunding->value, PaymentStatus::AmountToCheck->value])
             ->toBase()
             ->selectRaw('status, count(*) as aggregate')
             ->groupBy('status')
@@ -114,6 +118,7 @@ class PaymentResource extends Resource
         return [
             'awaiting' => (int) ($counts[PaymentStatus::Recorded->value] ?? 0),
             'refunding' => (int) ($counts[PaymentStatus::Refunding->value] ?? 0),
+            'to_check' => (int) ($counts[PaymentStatus::AmountToCheck->value] ?? 0),
         ];
     }
 
@@ -155,7 +160,7 @@ class PaymentResource extends Resource
                     ->options(FailureReason::options()),
                 SelectFilter::make('gateway_instance_id')->label(__('billing::billing.ui.gateway.label'))->relationship('gatewayInstance', 'name'),
             ])
-            ->recordActions([ViewAction::make(), ConfirmPaymentAction::make(), RefundPaymentAction::make(), ResolveStuckRefundAction::make(), VoidPaymentAction::make()]);
+            ->recordActions([ViewAction::make(), ConfirmPaymentAction::make(), AcceptAmountAction::make(), AskProviderAgainAction::make(), RefundPaymentAction::make(), ResolveStuckRefundAction::make(), VoidPaymentAction::make()]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -173,6 +178,16 @@ class PaymentResource extends Resource
                 TextEntry::make('recorder.name')->label(__('billing::billing.ui.payment.recorded_by'))->placeholder('—'),
                 TextEntry::make('confirmer.name')->label(__('billing::billing.ui.payment.confirmed_by'))->placeholder('—'),
                 TextEntry::make('confirmed_at')->label(__('billing::billing.ui.payment.confirmed_at'))->dateTime()->placeholder('—'),
+                TextEntry::make('expected_amount')->label(__('billing::billing.ui.payment.expected_amount'))
+                    ->visible(fn (Payment $record): bool => $record->expected_amount !== null)
+                    ->formatStateUsing(fn (int $state, Payment $record): string => Money::format($state, $record->currency)),
+                TextEntry::make('reported')->label(__('billing::billing.ui.payment.reported_amount'))
+                    ->visible(fn (Payment $record): bool => $record->status === PaymentStatus::AmountToCheck)
+                    ->state(fn (Payment $record): string => self::reportedLabel($record)),
+                TextEntry::make('entered')->label(__('billing::billing.ui.payment.entered_amount'))
+                    ->visible(fn (Payment $record): bool => $record->status === PaymentStatus::AmountToCheck
+                        && $record->reportedAmount() === null && $record->receivedAmount() !== null)
+                    ->state(fn (Payment $record): string => Money::format((int) $record->receivedAmount(), $record->currency)),
                 TextEntry::make('failure_reason')->label(__('billing::billing.ui.payment.failure_reason'))
                     ->visible(fn (Payment $record): bool => $record->status === PaymentStatus::Failed)
                     ->formatStateUsing(fn (string $state): string => self::failureLabel($state)),
@@ -222,6 +237,15 @@ class PaymentResource extends Resource
             ->color(fn (PaymentStatus $state): string => self::statusColor($state));
     }
 
+    private static function reportedLabel(Payment $payment): string
+    {
+        $amount = $payment->reportedAmount();
+
+        return $amount === null
+            ? __('billing::billing.ui.payment.reported_unreadable')
+            : Money::format($amount, (string) data_get($payment->meta, 'amount_check.reported.currency'));
+    }
+
     /** A value this version does not know (written by a host or a later version) is shown as stored. */
     private static function failureLabel(string $reason): string
     {
@@ -233,7 +257,7 @@ class PaymentResource extends Resource
         return match ($status) {
             PaymentStatus::Recorded, PaymentStatus::Pending => 'warning',
             PaymentStatus::Confirmed => 'success',
-            PaymentStatus::Failed => 'danger',
+            PaymentStatus::Failed, PaymentStatus::AmountToCheck => 'danger',
             PaymentStatus::Refunding, PaymentStatus::Refunded => 'info',
             PaymentStatus::Void => 'gray',
         };

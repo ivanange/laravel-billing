@@ -2,7 +2,7 @@
 
 return [
     'enums' => [
-        'payment_status' => ['recorded' => 'En attente de confirmation', 'pending' => 'En attente du prestataire', 'confirmed' => 'Confirmé', 'failed' => 'Échoué', 'refunding' => 'Remboursement en cours', 'refunded' => 'Remboursé', 'void' => 'Annulé'],
+        'payment_status' => ['recorded' => 'En attente de confirmation', 'pending' => 'En attente du prestataire', 'confirmed' => 'Confirmé', 'amount_to_check' => 'Payé, montant à vérifier', 'failed' => 'Échoué', 'refunding' => 'Remboursement en cours', 'refunded' => 'Remboursé', 'void' => 'Annulé'],
         'failure_reason' => [
             'start_failed' => 'Le prestataire a refusé de démarrer le paiement',
             'declined' => 'Refusé par le prestataire',
@@ -69,6 +69,11 @@ return [
         'not_refunding' => 'Seuls les paiements marqués « Remboursement en cours » peuvent être réglés ainsi.',
         'refund_may_be_in_progress' => 'Ce remboursement est peut-être encore en cours chez le prestataire. Réessayez dans :seconds secondes.',
         'refund_sent_not_recorded' => 'Le prestataire a accepté ce remboursement, l’argent a donc été rendu, mais il n’a pas pu être enregistré ici. Ce paiement demande votre attention : vérifiez-le auprès du prestataire, puis réglez-le avec « Régler le remboursement bloqué ».',
+        'amount_not_to_check' => 'Ce paiement n’a pas de montant à vérifier.',
+        'amount_other_currency' => 'Ce paiement n’est pas en :currency : il ne peut pas être accepté. Clôturez-le plutôt.',
+        'amount_reported_by_provider' => 'Le prestataire a indiqué le montant reçu. Il ne peut pas être modifié ici.',
+        'amount_being_checked' => 'Nous avons reçu votre paiement. Nous vérifions le montant.',
+        'self_accepted_amount' => 'Vous avez saisi ce montant : une autre personne doit l’accepter.',
         'not_voidable' => 'Seuls les paiements en attente de confirmation ou confirmés peuvent être annulés. Les paiements en ligne en cours se règlent chez le fournisseur ; remboursez un paiement en ligne confirmé s’il faut rendre l’argent.',
         'overlap' => ':billable est déjà couvert du :start au :end. Choisissez d’autres dates ou autorisez le chevauchement.',
         'overlap_in_payment' => 'Ce paiement couvre deux fois la période du :start au :end pour :billable. Choisissez des périodes sans jours en commun, ou autorisez le chevauchement.',
@@ -143,6 +148,7 @@ return [
         'result_title' => 'Paiement',
         'reference' => 'Référence : :reference',
         'result' => [
+            'amount_to_check' => 'Nous avons reçu votre paiement. Nous vérifions le montant.',
             'confirmed' => 'Paiement reçu. Merci !',
             'failed' => 'Le paiement n’a pas abouti.',
             'pending' => 'Nous attendons la confirmation du prestataire de paiement.',
@@ -152,7 +158,7 @@ return [
     ],
 
     'console' => [
-        'reconciled' => 'Paiements en ligne vérifiés : :confirmed confirmés, :failed échoués, :pending encore en attente, :errors non vérifiables.',
+        'reconciled' => 'Paiements en ligne vérifiés : :confirmed confirmés, :failed échoués, :to_check avec un montant à vérifier, :pending encore en attente, :errors non vérifiables.',
     ],
 
     'ui' => [
@@ -224,7 +230,7 @@ return [
             'amount' => 'Montant',
             'method' => 'Moyen',
             'status' => 'Statut',
-            'attention_badge' => 'En attente de confirmation : :awaiting. Remboursement en cours : :refunding.',
+            'attention_badge' => 'En attente de confirmation : :awaiting. Remboursement en cours : :refunding. Montant à vérifier : :to_check.',
             'recorded_by' => 'Enregistré par',
             'confirmed_by' => 'Confirmé par',
             'confirmed_at' => 'Confirmé le',
@@ -237,6 +243,23 @@ return [
             'confirm' => 'Confirmer',
             'confirm_help' => 'Confirmez que l’argent a été reçu. La couverture commence aussitôt.',
             'confirmed' => 'Paiement confirmé.',
+            'accept_amount' => 'Accepter le montant',
+            'accept_amount_help' => 'Attendu : :expected. Reçu : :reported. Accepter enregistre le montant reçu et donne toute la période choisie.',
+            'accept_amount_enter_help' => 'Attendu : :expected. Le prestataire indique que c’est payé, mais le montant est illisible. Saisissez celui qu’affiche son tableau de bord. Accepter donne toute la période choisie.',
+            'amount_at_provider' => 'Montant affiché par le prestataire',
+            'currency_at_provider' => 'Devise affichée par le prestataire',
+            'other_currency' => 'Une autre devise',
+            'amount_entered' => 'Montant enregistré. Une autre personne doit maintenant l’accepter.',
+            'expected_amount' => 'Montant attendu',
+            'reported_amount' => 'Montant indiqué par le prestataire',
+            'reported_unreadable' => 'Illisible',
+            'entered_amount' => 'Montant saisi par l’équipe',
+            'close_check' => 'Clôturer sans couverture',
+            'close_check_help' => 'Clôture ce paiement sans couverture. Aucun argent n’est rendu : remboursez d’abord chez le prestataire si besoin, puis indiquez ici ce que vous avez fait.',
+            'ask_again' => 'Redemander au prestataire',
+            'ask_again_help' => 'Ce paiement a échoué car le prestataire a indiqué un autre montant. Sa nouvelle réponse peut confirmer le paiement ou faire apparaître le montant à vérifier.',
+            'ask_again_to_check' => 'Le prestataire indique que c’est payé. Vérifiez le montant.',
+            'ask_again_unchanged' => 'Le prestataire n’a pas donné de réponse claire. Rien n’a changé.',
             'void' => 'Annuler',
             'void_help' => 'Annule ce paiement et la couverture achetée. Il reste enregistré avec votre motif.',
             'voided' => 'Paiement annulé.',

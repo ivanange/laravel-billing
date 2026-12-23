@@ -35,7 +35,7 @@ class PaymentVoider
      */
     public static function voidable(): array
     {
-        return [PaymentStatus::Recorded, PaymentStatus::Confirmed];
+        return [PaymentStatus::Recorded, PaymentStatus::Confirmed, PaymentStatus::AmountToCheck];
     }
 
     public function void(Payment $payment, string $reason, ?Authenticatable $by): Payment

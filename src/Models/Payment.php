@@ -24,7 +24,8 @@ use Ivanange\Billing\Support\Money;
  * @property int $id
  * @property int $gateway_instance_id
  * @property string $method
- * @property int $amount
+ * @property int $amount the money received; until a payment is confirmed, the money asked for
+ * @property int|null $expected_amount what was asked for, when staff accepted another amount
  * @property string $currency
  * @property PaymentStatus $status
  * @property CarbonImmutable $paid_on
@@ -58,6 +59,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'integer',
+            'expected_amount' => 'integer',
             'status' => PaymentStatus::class,
             'paid_on' => 'immutable_date',
             'confirmed_at' => 'immutable_datetime',
@@ -164,6 +166,29 @@ class Payment extends Model
     public function refundResolver(): BelongsTo
     {
         return $this->belongsTo(self::userModel(), 'refund_resolved_by');
+    }
+
+    /** The amount the provider reported during an amount check; null when it gave none we can read. */
+    public function reportedAmount(): ?int
+    {
+        $reported = (array) data_get($this->meta, 'amount_check.reported', []);
+
+        return isset($reported['amount'], $reported['currency']) ? (int) $reported['amount'] : null;
+    }
+
+    public function reportedInAnotherCurrency(): bool
+    {
+        $currency = data_get($this->meta, 'amount_check.reported.currency');
+
+        return is_string($currency) && strtoupper($currency) !== strtoupper($this->currency);
+    }
+
+    /** The amount staff can accept: the provider's, or the one a person typed from its dashboard. */
+    public function receivedAmount(): ?int
+    {
+        $entered = data_get($this->meta, 'amount_check.entered');
+
+        return $this->reportedAmount() ?? (is_int($entered) ? $entered : null);
     }
 
     /**

@@ -2,7 +2,7 @@
 
 return [
     'enums' => [
-        'payment_status' => ['recorded' => 'Awaiting confirmation', 'pending' => 'Waiting for the provider', 'confirmed' => 'Confirmed', 'failed' => 'Failed', 'refunding' => 'Refund in progress', 'refunded' => 'Refunded', 'void' => 'Void'],
+        'payment_status' => ['recorded' => 'Awaiting confirmation', 'pending' => 'Waiting for the provider', 'confirmed' => 'Confirmed', 'amount_to_check' => 'Paid, amount to check', 'failed' => 'Failed', 'refunding' => 'Refund in progress', 'refunded' => 'Refunded', 'void' => 'Void'],
         'failure_reason' => [
             'start_failed' => 'The provider refused to start the payment',
             'declined' => 'Declined by the provider',
@@ -69,6 +69,11 @@ return [
         'not_refunding' => 'Only payments marked “Refund in progress” can be settled this way.',
         'refund_may_be_in_progress' => 'This refund may still be in progress with the provider. Try again in :seconds seconds.',
         'refund_sent_not_recorded' => 'The provider accepted this refund, so the money has gone back, but it could not be recorded here. This payment needs attention: check it with the provider, then settle it with “Settle stuck refund”.',
+        'amount_not_to_check' => 'This payment has no amount to check.',
+        'amount_other_currency' => 'This payment is not in :currency, so it cannot be accepted. Close it instead.',
+        'amount_reported_by_provider' => 'The provider gave the amount received. It cannot be changed here.',
+        'amount_being_checked' => 'We received your payment. We are checking the amount.',
+        'self_accepted_amount' => 'You entered this amount, so someone else must accept it.',
         'not_voidable' => 'Only payments awaiting confirmation or confirmed can be voided. Pending online payments settle with the provider; refund confirmed online payments instead of voiding them if money must go back.',
         'overlap' => ':billable already has cover from :start to :end. Pick other dates or allow the overlap.',
         'overlap_in_payment' => 'This payment covers :start to :end twice for :billable. Pick periods that do not share days, or allow the overlap.',
@@ -143,6 +148,7 @@ return [
         'result_title' => 'Payment',
         'reference' => 'Reference: :reference',
         'result' => [
+            'amount_to_check' => 'We received your payment. We are checking the amount.',
             'confirmed' => 'Payment received. Thank you!',
             'failed' => 'The payment did not go through.',
             'pending' => 'We are waiting for the payment provider.',
@@ -152,7 +158,7 @@ return [
     ],
 
     'console' => [
-        'reconciled' => 'Online payments checked: :confirmed confirmed, :failed failed, :pending still pending, :errors could not be checked.',
+        'reconciled' => 'Online payments checked: :confirmed confirmed, :failed failed, :to_check with an amount to check, :pending still pending, :errors could not be checked.',
     ],
 
     'ui' => [
@@ -224,7 +230,7 @@ return [
             'amount' => 'Amount',
             'method' => 'Method',
             'status' => 'Status',
-            'attention_badge' => 'Awaiting confirmation: :awaiting. Refund in progress: :refunding.',
+            'attention_badge' => 'Awaiting confirmation: :awaiting. Refund in progress: :refunding. Amount to check: :to_check.',
             'recorded_by' => 'Recorded by',
             'confirmed_by' => 'Confirmed by',
             'confirmed_at' => 'Confirmed at',
@@ -237,6 +243,23 @@ return [
             'confirm' => 'Confirm',
             'confirm_help' => 'Confirm the money was received. The cover starts counting immediately.',
             'confirmed' => 'Payment confirmed.',
+            'accept_amount' => 'Accept amount',
+            'accept_amount_help' => 'Expected :expected, received :reported. Accepting records the amount received and gives the full period that was chosen.',
+            'accept_amount_enter_help' => 'Expected :expected. The provider says this was paid, but we could not read the amount. Enter what its dashboard shows. Accepting gives the full period that was chosen.',
+            'amount_at_provider' => 'Amount shown by the provider',
+            'currency_at_provider' => 'Currency shown by the provider',
+            'other_currency' => 'Another currency',
+            'amount_entered' => 'Amount saved. Someone else must now accept it.',
+            'expected_amount' => 'Expected amount',
+            'reported_amount' => 'Amount reported by the provider',
+            'reported_unreadable' => 'Could not be read',
+            'entered_amount' => 'Amount entered by staff',
+            'close_check' => 'Close without cover',
+            'close_check_help' => 'Closes this payment without cover. No money is sent back: refund it at the provider first if you need to, and say here what you did.',
+            'ask_again' => 'Ask the provider again',
+            'ask_again_help' => 'This payment failed because the provider reported another amount. Its new answer may confirm the payment or show the amount to check.',
+            'ask_again_to_check' => 'The provider says this was paid. Check the amount.',
+            'ask_again_unchanged' => 'The provider gave no clear answer. Nothing changed.',
             'void' => 'Void',
             'void_help' => 'Cancels this payment and the cover it bought. It stays on record with your reason.',
             'voided' => 'Payment voided.',

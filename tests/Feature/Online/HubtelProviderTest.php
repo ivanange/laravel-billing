@@ -138,9 +138,9 @@ class HubtelProviderTest extends TestCase
     #[TestWith(['15.000', PaymentStatus::Confirmed])]
     #[TestWith(['15.0000', PaymentStatus::Confirmed])]
     #[TestWith(['15', PaymentStatus::Confirmed])]
-    #[TestWith(['15.001', PaymentStatus::Failed])]
-    #[TestWith(['15,000', PaymentStatus::Failed])]
-    #[TestWith(['', PaymentStatus::Failed])]
+    #[TestWith(['15.001', PaymentStatus::AmountToCheck])]
+    #[TestWith(['15,000', PaymentStatus::AmountToCheck])]
+    #[TestWith(['', PaymentStatus::AmountToCheck])]
     public function test_an_amount_sent_as_text_is_read_only_when_exact(string $amount, PaymentStatus $expected): void
     {
         $instance = $this->hubtel();
@@ -152,7 +152,7 @@ class HubtelProviderTest extends TestCase
         $this->assertSame($expected, $payment->refresh()->status);
     }
 
-    public function test_paid_with_a_different_amount_fails(): void
+    public function test_paid_with_a_different_amount_waits_for_staff(): void
     {
         $instance = $this->hubtel();
         $payment = $this->checkout($instance);
@@ -160,7 +160,7 @@ class HubtelProviderTest extends TestCase
 
         $this->hubtelCallback($instance, $payment->reference)->assertOk();
 
-        $this->assertSame('amount_mismatch', $payment->refresh()->failure_reason);
+        $this->assertSame(PaymentStatus::AmountToCheck, $payment->refresh()->status);
     }
 
     public function test_callbacks_for_unknown_references_cause_no_outbound_call_and_garbage_is_rejected(): void

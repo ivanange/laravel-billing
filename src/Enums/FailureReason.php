@@ -18,7 +18,10 @@ enum FailureReason: string
 
     case Declined = 'declined';
 
-    /** The provider reported another amount or currency. */
+    /**
+     * The provider reported another amount or currency. No longer written:
+     * such payments are now PaymentStatus::AmountToCheck.
+     */
     case AmountMismatch = 'amount_mismatch';
 
     /** The provider said "not paid" until the abandon window ended. */

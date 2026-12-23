@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Http;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\CheckoutRequest;
 use Ivanange\Billing\Enums\ChargeStatus;
-use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Events\CoverageExtended;
@@ -133,16 +132,16 @@ class OnlineLifecycleTest extends TestCase
         Event::assertDispatchedTimes(PaymentConfirmed::class, 1);
     }
 
-    public function test_amount_or_currency_mismatch_fails_without_cover(): void
+    public function test_amount_or_currency_mismatch_waits_for_staff_without_cover(): void
     {
         foreach ([[1, 'GHS'], [1500, 'NGN']] as [$amount, $currency]) {
             $payment = $this->startCheckout();
 
             $this->settle($payment, $this->succeeded($payment, $amount, $currency));
 
-            $this->assertSame(PaymentStatus::Failed, $payment->status);
-            $this->assertSame('amount_mismatch', $payment->failure_reason);
-            $this->assertSame(['amount' => $amount, 'currency' => $currency], $payment->meta['failure']['reported']);
+            $this->assertSame(PaymentStatus::AmountToCheck, $payment->status);
+            $this->assertNull($payment->failure_reason);
+            $this->assertSame(['amount' => $amount, 'currency' => $currency], $payment->meta['amount_check']['reported']);
         }
         $this->assertSame(0, CoveragePeriod::query()->count());
     }
@@ -156,18 +155,17 @@ class OnlineLifecycleTest extends TestCase
     }
 
     #[DataProvider('mismatchedAnswers')]
-    public function test_a_verified_answer_with_another_amount_or_currency_fails_without_cover(?int $amount, string $currency): void
+    public function test_a_verified_answer_with_another_amount_or_currency_waits_for_staff_without_cover(?int $amount, string $currency): void
     {
         $payment = $this->startCheckout();
         Http::fake(["api.paystack.co/transaction/verify/{$payment->reference}" => Http::response(['status' => true, 'data' => array_filter([
             'status' => 'success', 'reference' => $payment->reference, 'amount' => $amount, 'currency' => $currency, 'id' => 1,
         ], fn (mixed $value): bool => $value !== null)])]);
 
-        $this->get(route('billing.pay.return', $payment->reference))->assertOk()->assertSee('did not go through');
+        $this->get(route('billing.pay.return', $payment->reference))->assertOk()->assertSee('We received your payment')->assertDontSee('did not go through')->assertDontSee($payment->formattedAmount());
 
-        $this->assertSame(PaymentStatus::Failed, $payment->refresh()->status);
-        $this->assertSame(FailureReason::AmountMismatch, $payment->failureReason());
-        $this->assertSame(['amount' => $amount, 'currency' => $currency], $payment->meta['failure']['reported']);
+        $this->assertSame(PaymentStatus::AmountToCheck, $payment->refresh()->status);
+        $this->assertSame(['amount' => $amount, 'currency' => $currency], $payment->meta['amount_check']['reported']);
         $this->assertSame(0, CoveragePeriod::query()->count());
     }
 

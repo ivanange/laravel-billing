@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ivanange\Billing\Http\Controllers;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -53,7 +54,7 @@ class PaymentReturnController
     }
 
     /**
-     * Pending payments are always re-checked. Failed ones only while a late
+     * Pending payments are always re-checked, amounts to check for a day. Failed ones only while a late
      * success is plausible (declined, abandoned or unverifiable, within a
      * day), so a reference can't be used to make us call the provider
      * forever.
@@ -62,6 +63,11 @@ class PaymentReturnController
     {
         if ($payment->status === PaymentStatus::Pending) {
             return true;
+        }
+
+        if ($payment->status === PaymentStatus::AmountToCheck) {
+            // The provider may still give the right amount.
+            return CarbonImmutable::parse((string) data_get($payment->meta, 'amount_check.since'))->gt(now()->subDay());
         }
 
         return $payment->status === PaymentStatus::Failed

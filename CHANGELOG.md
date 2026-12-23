@@ -22,6 +22,13 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Breaking and behaviour changes
 
+- **A wrong amount no longer fails the payment.** When the provider says "paid" with another amount or currency, or an amount that cannot be read, the payment becomes `PaymentStatus::AmountToCheck` ("Paid, amount to check") instead of `Failed`. Staff accept the amount or close the payment. To upgrade:
+  1. These payments no longer fire `PaymentFailed`. If you listen for it to catch them, listen for `PaymentAmountToCheck`.
+  2. They no longer get the failure reason `amount_mismatch`. The enum case stays, for payments that already have it.
+  3. Add the new case to any `match` on `PaymentStatus`.
+  4. Run `php artisan migrate`: `2026_12_24_000001` adds the nullable `expected_amount` to payments. No row changes.
+  5. If you published the pay views or language files, publish them again or add the new message (`pay.result.amount_to_check`) and the new keys.
+  6. Payments that already failed this way stay failed. Filter the payments list by the reason "The provider reported a different amount or currency" and use **Ask the provider again** on each one.
 - **The tables are renamed from `billing_*` to `tally_*`**, so they cannot clash with an app's own billing tables. Migration `2026_12_23_000001` renames them with their indexes and foreign keys, and keeps every row. A new install creates `tally_*` directly. To upgrade:
   1. Update any code, test, report or raw query of yours that names one of these tables: `billing_gateway_instances`, `billing_calendars`, `billing_calendar_periods`, `billing_plans`, `billing_plan_prices`, `billing_subscriptions`, `billing_coverage_periods`, `billing_payments`, `billing_payment_allocations`. Code that uses the package's models needs no change. The config file, routes, abilities and commands keep their names.
   2. If you published the migrations, publish them again: `php artisan vendor:publish --tag=billing-migrations --force`. This overwrites your copies, so carry over any change you made to them.
@@ -39,7 +46,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - **Refunds with an unknown outcome stay `refunding`.** `PaymentRefunder::refund()` puts a payment back to `confirmed` only on a definite refusal from the provider. A timeout, dropped connection, 5xx, 408 or unreadable answer leaves it `refunding` and throws a `BillingException` telling staff to check with the provider; so does a refund the provider accepted but that could not be recorded (logged as an error). Providers signal the unknown case with the new `GatewayOutcomeUnknown` (a `GatewayError`). Settle such payments with `PaymentRefunder::resolveStuck($payment, $refunded, $by)` or the new **Settle stuck refund** Filament action (needs `billing.refund`).
 - **Provider response data.** The decoded refund and verify responses of the NotchPay and Hubtel Omnipay drivers carry the HTTP status as `httpStatus` (NotchPay used `code`, which the body also uses). The real status always overrides a `httpStatus` key in the body. NotchPay treats any 2xx as success (was 200/201/202). Paystack refunds keep their HTTP status (new `RefundRequest`), and only a 2xx `{"status": true}` or a 4xx `{"status": false}` counts as an answer.
 - **Verify results carry the provider's reference.** `verify()` returns the reference the provider's answer names (Hubtel's `clientReference`; for NotchPay ours only when the answer names it) instead of echoing the one asked about, and an empty reference when the answer is about another payment. Such an answer confirms nothing.
-- **Stricter amount parsing.** Provider amounts with more decimals than the currency allows, or non-whole minor amounts, are read as unknown (`OmnipayProvider::intOrNull()`, `minorOrNull()`), so the payment fails as a mismatch instead of matching after rounding.
+- **Stricter amount parsing.** Provider amounts with more decimals than the currency allows, or non-whole minor amounts, are read as unknown (`OmnipayProvider::intOrNull()`, `minorOrNull()`), so the payment waits for staff as an amount to check instead of matching after rounding.
 - **One payment cannot cover the same days twice.** Two spans of one payment that share days (e.g. overlapping calendar periods) are refused unless `allowOverlap` is set, with their own message (`errors.overlap_in_payment`).
 - **Subscription payer.** A new subscription created by a group payment without a payer is now paid by its own billable (was no payer).
 - **Record payment form.**
@@ -54,6 +61,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- "Paid, amount to check": the `AmountChecker` service, the `PaymentAmountToCheck` event, the **Accept amount** and **Ask the provider again** actions, and `expected_amount` on payments. The badge and `billing:reconcile-payments` count them, and no new online payment for the same plan starts meanwhile.
 - `billing.keys` sets the key type (`int`, `uuid` or `ulid`) of the user, billable and payer columns on a new install. With nothing configured the tables are the same as before. Existing installs: leave it alone.
 - `billing.models` replaces any of the nine models with an app's own class, which must extend the package's. `Billing::model()` and `Billing::query()` give the class in use.
 - `WebhookReceived` and `WebhookHandled` events, and the `SignsWebhooks` contract for drivers that check a signature.
