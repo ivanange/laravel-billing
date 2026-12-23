@@ -11,6 +11,7 @@ use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Data\PaymentDraft;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Exceptions\BillingException;
+use Ivanange\Billing\Exceptions\OverlappingCoverage;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\PaymentAllocation;
@@ -126,7 +127,7 @@ class CoverageAllocator
 
             foreach (array_slice($spans, 0, $i) as $earlier) {
                 if ($span->overlaps($earlier->startsOn, $earlier->endsOn)) {
-                    throw BillingException::because('overlap_in_payment', [
+                    throw OverlappingCoverage::because('overlap_in_payment', [
                         'billable' => $billable->billingName(),
                         'start' => max($span->startsOn, $earlier->startsOn)->format('Y-m-d'),
                         'end' => min($span->endsOn, $earlier->endsOn)->format('Y-m-d'),

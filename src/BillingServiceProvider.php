@@ -41,7 +41,12 @@ class BillingServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'billing');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'billing');
         $this->defineRateLimiters();
-        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+
+        foreach (['admin', 'pay', 'webhooks'] as $group) {
+            if (config("billing.routes.register.{$group}", true)) {
+                $this->loadRoutesFrom(__DIR__."/../routes/{$group}.php");
+            }
+        }
 
         if (config('billing.run_migrations', true)) {
             $this->loadMigrationsFrom(__DIR__.'/../database/migrations');

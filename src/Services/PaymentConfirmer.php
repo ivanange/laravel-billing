@@ -13,6 +13,7 @@ use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Events\CoverageExtended;
 use Ivanange\Billing\Events\PaymentConfirmed;
 use Ivanange\Billing\Exceptions\BillingException;
+use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
@@ -92,7 +93,7 @@ class PaymentConfirmer
     private function guard(Payment $payment, ?Authenticatable $by): void
     {
         if ($payment->status !== PaymentStatus::Recorded) {
-            throw BillingException::because('not_awaiting_confirmation');
+            throw InvalidPaymentTransition::because('not_awaiting_confirmation');
         }
 
         if (! $this->config->get('billing.confirmation.second_person', false)) {

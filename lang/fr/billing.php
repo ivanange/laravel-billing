@@ -90,6 +90,10 @@ return [
         'proof_required' => 'Joignez une preuve de paiement.',
         'duplicate_reference' => 'Un paiement avec la référence :reference a déjà été enregistré.',
         'negative_amount' => 'Le montant ne peut pas être négatif.',
+        'amount_format' => 'Écrivez le montant en chiffres, avec un point pour les décimales et sans séparateur de milliers, par exemple 1250.50.',
+        'amount_decimals' => 'Un montant en :currency accepte au plus :decimals décimales.',
+        'amount_too_large' => 'Ce montant est trop élevé.',
+        'route_missing' => 'La route « :route » n’existe pas. Activez-la dans billing.routes.register, ou enregistrez la vôtre sous ce nom.',
         'complimentary_amount' => 'Une couverture gratuite doit avoir un montant de 0.',
         'amount_required' => 'Saisissez le montant reçu.',
     ],
@@ -267,7 +271,6 @@ return [
             'unit' => 'Unité',
             'amount' => 'Prix',
             'amount_help' => 'Par bénéficiaire.',
-            'amount_decimals' => 'Un montant en :currency accepte au plus :decimals décimales.',
         ],
         'record' => [
             'action' => 'Enregistrer un paiement',

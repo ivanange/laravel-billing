@@ -18,6 +18,8 @@ use Ivanange\Billing\Events\StuckRefundResolved;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
+use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
+use Ivanange\Billing\Exceptions\RefundNotSupported;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
@@ -70,7 +72,7 @@ class PaymentRefunder
         $provider = $instance->gateway();
 
         if (! $provider instanceof Refunds) {
-            throw BillingException::because('refund_not_supported');
+            throw RefundNotSupported::because('refund_not_supported');
         }
 
         if ($this->insideTransaction()) {
@@ -272,7 +274,7 @@ class PaymentRefunder
         $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
         if ($locked->status !== $from) {
-            throw BillingException::because($byHand ? 'not_refunding' : 'not_refundable');
+            throw InvalidPaymentTransition::because($byHand ? 'not_refunding' : 'not_refundable');
         }
 
         $resolvableAt = $byHand ? $this->resolvableAt($locked) : null;

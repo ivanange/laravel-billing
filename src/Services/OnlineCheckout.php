@@ -7,14 +7,17 @@ namespace Ivanange\Billing\Services;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Ivanange\Billing\Contracts\ChargesOnce;
+use Ivanange\Billing\Contracts\NeedsRoutes;
 use Ivanange\Billing\Data\CheckoutRequest;
 use Ivanange\Billing\Data\PaymentIntent;
 use Ivanange\Billing\Data\StartedCharge;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Gateways\Omnipay\OmnipayProvider;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\Concerns\StartsCheckouts;
+use Ivanange\Billing\Support\Routes;
 use Throwable;
 
 /**
@@ -55,10 +58,11 @@ class OnlineCheckout
         $provider = $gateway->gateway();
 
         if (! $provider instanceof ChargesOnce) {
-            throw BillingException::because('not_online');
+            throw GatewayNotOffered::because('not_online');
         }
 
         $this->assertSellable($request);
+        Routes::assertExist(Routes::PAY_RETURN, ...($provider instanceof NeedsRoutes ? $provider::requiredRoutes() : []));
 
         $fields = $provider instanceof OmnipayProvider ? $provider::payerFields() : [];
         if (in_array('email', $fields, true) && filter_var($request->email, FILTER_VALIDATE_EMAIL) === false) {
@@ -79,7 +83,7 @@ class OnlineCheckout
             amount: $payment->amount,
             currency: $payment->currency,
             method: $payment->method,
-            returnUrl: route('billing.pay.return', ['reference' => $payment->reference]),
+            returnUrl: route(Routes::PAY_RETURN, ['reference' => $payment->reference]),
             email: $request->email,
             phone: $request->phone,
             description: Str::limit($request->plan->name.' – '.$request->price->label, 100, ''),

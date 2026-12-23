@@ -49,6 +49,58 @@ class MoneyAndPeriodsTest extends TestCase
         }
     }
 
+    public function test_large_amounts_are_exact(): void
+    {
+        $this->assertSame(9007199254740993, Money::toMinor('90071992547409.93', 'GHS'));
+        $this->assertSame('90071992547409.93', Money::toDecimal(9007199254740993, 'GHS'));
+        $this->assertSame(PHP_INT_MAX, Money::toMinor('92233720368547758.07', 'GHS'));
+        $this->assertFalse(Money::fits('92233720368547758.08', 'GHS'));
+        $this->assertFalse(Money::fits('99999999999999999999999', 'XAF'));
+    }
+
+    public function test_a_single_comma_is_a_decimal_sign_and_never_dropped(): void
+    {
+        $this->assertSame(1250, Money::toMinor('12,50', 'GHS'));
+        $this->assertSame(1250, Money::toMinor('12,5', 'GHS'));
+        $this->assertSame(12, Money::toMinor('12,00', 'XAF'));
+
+        // A thousand, or one and a quarter? Refused, whatever the currency.
+        foreach (['GHS', 'XAF', 'KWD'] as $currency) {
+            $this->assertFalse(Money::fits('1,250', $currency), $currency);
+        }
+        $this->assertFalse(Money::fits('12,50', 'XAF'));
+        $this->assertFalse(Money::fits('1.000', 'XAF'), 'a thousand francs to a German speaker, not one');
+        $this->assertFalse(Money::fits('1.250', 'GHS'));
+        $this->assertSame(1250, Money::toMinor('1.250', 'KWD'));
+    }
+
+    public function test_anything_but_plain_digits_is_refused(): void
+    {
+        foreach (['', ' ', '.', ',', '1e3', '0x1F', '1,250.00', '1.250,00', '1 250', '1..5', '-1', '+5', 'NAN', "5\n5", '١٢'] as $amount) {
+            $this->assertFalse(Money::fits($amount, 'GHS'), "[{$amount}] was accepted");
+        }
+        $this->assertFalse(Money::fits(NAN, 'GHS'));
+        $this->assertFalse(Money::fits(INF, 'GHS'));
+        $this->assertFalse(Money::fits(1e20, 'GHS'));
+        $this->assertFalse(Money::fits(-1.5, 'GHS'));
+    }
+
+    public function test_floats_are_read_at_the_precision_they_hold(): void
+    {
+        $this->assertSame(30, Money::toMinor(0.1 + 0.2, 'GHS'));
+        $this->assertSame(5997, Money::toMinor(3 * 19.99, 'GHS'));
+        $this->assertSame(1500, Money::toMinor(15.0, 'GHS'));
+        $this->assertFalse(Money::fits(15.555, 'GHS'));
+    }
+
+    public function test_plain_decimals_round_trip(): void
+    {
+        foreach ([[5, 'GHS', '0.05'], [0, 'GHS', '0.00'], [1500, 'XAF', '1500'], [1234, 'KWD', '1.234']] as [$minor, $currency, $text]) {
+            $this->assertSame($text, Money::toDecimal($minor, $currency));
+            $this->assertSame($minor, Money::toMinor($text, $currency));
+        }
+    }
+
     public function test_duration_ends_are_inclusive_and_never_overflow(): void
     {
         $start = CarbonImmutable::parse('2026-01-31');

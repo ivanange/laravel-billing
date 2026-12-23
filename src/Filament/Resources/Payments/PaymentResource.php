@@ -29,6 +29,7 @@ use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Support\BillableName;
 use Ivanange\Billing\Support\Money;
+use Ivanange\Billing\Support\Routes;
 
 /**
  * Payments are recorded from billable resources (RecordPaymentAction); this
@@ -181,7 +182,8 @@ class PaymentResource extends Resource
                 TextEntry::make('proof_path')
                     ->label(__('billing::billing.ui.record.proof'))
                     ->formatStateUsing(fn (): string => __('billing::billing.ui.payment.download_proof'))
-                    ->url(fn (Payment $record): ?string => $record->proof_path ? route('billing.payments.proof', $record) : null, shouldOpenInNewTab: true)
+                    ->visible(fn (Payment $record): bool => $record->proof_path === null || Routes::exists(Routes::PROOF))
+                    ->url(fn (Payment $record): ?string => $record->proof_path !== null && Routes::exists(Routes::PROOF) ? route(Routes::PROOF, $record) : null, shouldOpenInNewTab: true)
                     ->placeholder('—'),
             ]),
             Section::make(__('billing::billing.ui.payment.voided_section'))

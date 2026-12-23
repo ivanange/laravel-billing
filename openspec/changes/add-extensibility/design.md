@@ -36,7 +36,7 @@ The setting must not change after installation. Later migrations that add such c
 
 ### 5. Amounts
 
-A typed amount is read as text: digits, with an optional decimal point. More decimals than the currency allows, a negative amount, exponent form, or an amount too large for the database is refused with an error. It is never rounded.
+A typed amount is read as text: digits, with an optional decimal point or a single comma. Three digits after a comma are refused, since `1,250` may mean a thousand; so are three after a point unless the currency has three decimals. More decimals than the currency allows, a negative amount, exponent form, or an amount too large for the database is refused with an error. It is never rounded.
 
 ## Risks
 

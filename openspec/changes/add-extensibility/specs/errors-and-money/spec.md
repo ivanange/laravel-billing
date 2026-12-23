@@ -24,6 +24,14 @@ The system SHALL convert a typed amount to minor units exactly, or refuse it.
 - **WHEN** the amount is `1e3`, negative, too large, or has too many decimals
 - **THEN** it is refused with an error
 
+#### Scenario: Decimal comma
+- **WHEN** someone types `12,50` in a two-decimal currency
+- **THEN** the stored amount is `1250`, as for `12.50`
+
+#### Scenario: Ambiguous separator
+- **WHEN** someone types `1,250`, or `1.250` in a currency without three decimals
+- **THEN** it is refused with an error, and never read as another amount
+
 ### Requirement: Display format
 An app SHALL be able to replace how amounts are displayed, everywhere the package shows one.
 

@@ -13,6 +13,7 @@ use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Events\PaymentFailed;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Models\Payment;
 use Throwable;
 
@@ -27,9 +28,9 @@ trait StartsCheckouts
         $gateway = $request->gateway;
 
         match (true) {
-            ! $gateway->is_active || $gateway->trashed() => throw BillingException::because('gateway_inactive'),
-            ! $gateway->offersMethod($request->method) => throw BillingException::because('method_not_offered'),
-            ! $gateway->supportsCurrency($request->plan->currency) => throw BillingException::because('currency_not_supported', ['currency' => $request->plan->currency]),
+            ! $gateway->is_active || $gateway->trashed() => throw GatewayNotOffered::because('gateway_inactive'),
+            ! $gateway->offersMethod($request->method) => throw GatewayNotOffered::because('method_not_offered'),
+            ! $gateway->supportsCurrency($request->plan->currency) => throw GatewayNotOffered::because('currency_not_supported', ['currency' => $request->plan->currency]),
             ! $request->plan->is_active || $request->plan->trashed() => throw BillingException::because('plan_inactive'),
             ! $request->plan->accepts($request->billable) => throw BillingException::because('plan_does_not_accept', ['billable' => $request->billable->billingName()]),
             (int) $request->price->plan_id !== (int) $request->plan->getKey() => throw BillingException::because('price_not_in_plan'),

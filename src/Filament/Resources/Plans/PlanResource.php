@@ -131,18 +131,17 @@ class PlanResource extends Resource
             TextInput::make('amount')
                 ->label(__('billing::billing.ui.price.amount'))
                 ->helperText(__('billing::billing.ui.price.amount_help'))
-                ->numeric()->minValue(0)->required()
+                // Not numeric(): some browsers drop the comma of "12,50" from a number field, leaving 1250.
+                ->inputMode('decimal')->required()
                 ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $currency): void {
-                    $currency = $currency($get);
-
-                    if (is_numeric($value) && ! Money::fits((string) $value, $currency)) {
-                        $fail(__('billing::billing.ui.price.amount_decimals', ['currency' => $currency, 'decimals' => Money::decimals($currency)]));
+                    if (($error = Money::error($value, $currency($get))) !== null) {
+                        $fail($error);
                     }
                 })
                 ->suffix(fn (Get $get): string => $currency($get))
-                ->formatStateUsing(fn (mixed $state, Get $get): ?float => is_numeric($state) ? Money::toMajor((int) $state, $currency($get)) : null)
+                ->formatStateUsing(fn (mixed $state, Get $get): ?string => is_numeric($state) ? Money::toDecimal((int) $state, $currency($get)) : null)
                 // The repeater dehydrates its items while rendering, invalid ones included: never throw here, the rule above reports the error.
-                ->dehydrateStateUsing(fn (mixed $state, Get $get): ?int => is_numeric($state) && Money::fits((string) $state, $currency($get)) ? Money::toMinor((string) $state, $currency($get)) : null),
+                ->dehydrateStateUsing(fn (mixed $state, Get $get): ?int => is_scalar($state) && Money::fits((string) $state, $currency($get)) ? Money::toMinor((string) $state, $currency($get)) : null),
         ];
     }
 

@@ -159,7 +159,29 @@ $terminal->send($webhook);         // send it late, twice or out of order
 
 ## Events
 
-`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`.
+`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`.
+
+Two more follow each provider webhook, once any payment it concerns is settled:
+
+- `WebhookReceived($instance, $payload, $signed)`: a webhook was accepted, including the ones the package ignores. It never fires for a bad signature.
+- `WebhookHandled($instance, $payment, $result)`: a webhook was applied to a payment. Providers repeat webhooks, so this can fire more than once for one payment; use `PaymentConfirmed` to act once.
+
+The payload comes from the provider and can hold phone numbers and emails. A queued listener stores it in your jobs table. When `$signed` is `false` (Hubtel), anyone may have sent it: do not act on it. If your listener throws, the provider gets an error and sends the webhook again; the payment is not settled twice. A custom driver that checks a signature implements `SignsWebhooks` instead of `ReceivesWebhooks`.
+
+## Errors
+
+Every rule the package enforces throws a `BillingException`, with a translated message that is safe to show to staff. Four kinds have their own class: `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported` and `GatewayNotOffered`.
+
+## Amounts
+
+Amounts are stored in minor units and never rounded. `Money::toMinor('12.50', 'GHS')` gives `1250`, or throws when the amount cannot be stored exactly. People may type a point or a comma for decimals. A comma followed by three digits (`1,250`) is refused, because it could mean a thousand; so is `1.250`, unless the currency has three decimals.
+
+To change how amounts are displayed, on admin screens and pay pages alike:
+
+```php
+// AppServiceProvider::boot()
+Money::formatUsing(fn (int $minor, string $currency, ?string $locale): string => Money::toDecimal($minor, $currency).' '.$currency);
+```
 
 ## Authorization
 
@@ -175,6 +197,7 @@ Publish with `php artisan vendor:publish --tag=billing-config`:
 - `confirmation.second_person`, for maker-checker (default `false`)
 - `reminders.days_before` (default `3`)
 - `proofs.disk`, which must be a private disk (default `local`)
+- `routes.register`, which turns off a group of routes: `admin` (proof downloads), `pay` (pay links and the return page) or `webhooks`. To replace one, turn it off and register your own route under the same name. A checkout that needs a missing route (`billing.pay.return`, and `billing.webhooks` for Hubtel) is refused before any payment is created, and the admin screens hide links whose route is missing.
 
 ## Tests
 
