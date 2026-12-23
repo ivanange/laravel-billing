@@ -52,7 +52,7 @@ return [
         'not_online' => 'Dieses Zahlungs-Gateway nimmt keine Online-Zahlungen an.',
         'not_in_person' => 'Dieses Zahlungs-Gateway nimmt keine Zahlungen vor Ort an.',
         'cannot_cancel_in_person' => 'Dieses Zahlungs-Gateway kann eine Zahlung vor Ort nicht abbrechen.',
-        'not_cancellable' => 'Nur eine ausstehende oder abgelehnte Zahlung kann abgebrochen werden.',
+        'not_cancellable' => 'Diese Zahlung kann nicht mehr abgebrochen werden.',
         'price_not_in_plan' => 'Dieser Preis gehört nicht zum Tarif.',
         'calendar_price_offline_only' => 'Kalenderpreise können vorerst nur vom Personal erfasst werden.',
         'email_required' => 'Geben Sie eine gültige E-Mail-Adresse ein.',

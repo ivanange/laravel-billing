@@ -52,7 +52,7 @@ return [
         'not_online' => 'This gateway does not take online payments.',
         'not_in_person' => 'This gateway does not take in-person payments.',
         'cannot_cancel_in_person' => 'This gateway cannot cancel an in-person payment.',
-        'not_cancellable' => 'Only a pending or declined payment can be cancelled.',
+        'not_cancellable' => 'This payment can no longer be cancelled.',
         'price_not_in_plan' => 'This price does not belong to the plan.',
         'calendar_price_offline_only' => 'Calendar prices can only be recorded by staff for now.',
         'email_required' => 'Enter a valid email address.',

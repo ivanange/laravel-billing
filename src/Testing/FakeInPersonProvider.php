@@ -74,11 +74,15 @@ final readonly class FakeInPersonProvider implements CancelsInPerson, ChargesInP
 
     public function checkInPerson(GatewayInstance $instance, Payment $payment): ChargeResult
     {
+        $this->terminal->answer();
+
         return $this->terminal->result($payment);
     }
 
     public function cancelInPerson(GatewayInstance $instance, Payment $payment): ChargeResult
     {
+        $this->terminal->answer();
+
         return $this->terminal->cancel($payment);
     }
 

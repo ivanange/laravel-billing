@@ -52,7 +52,7 @@ return [
         'not_online' => 'Cette passerelle n’accepte pas les paiements en ligne.',
         'not_in_person' => 'Cette passerelle n’accepte pas les paiements en personne.',
         'cannot_cancel_in_person' => 'Cette passerelle ne peut pas annuler un paiement en personne.',
-        'not_cancellable' => 'Seul un paiement en attente ou refusé peut être annulé.',
+        'not_cancellable' => 'Ce paiement ne peut plus être annulé.',
         'price_not_in_plan' => 'Ce tarif n’appartient pas à cette formule.',
         'calendar_price_offline_only' => 'Les tarifs par calendrier ne peuvent pour l’instant être enregistrés que par le personnel.',
         'email_required' => 'Saisissez une adresse e-mail valide.',

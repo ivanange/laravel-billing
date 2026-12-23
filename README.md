@@ -144,7 +144,7 @@ $terminal = FakeTerminal::install();
 // Create a gateway with the provider FakeInPersonProvider::key(), a `webhook_secret`
 // credential and the method FakeInPersonProvider::CARD_PRESENT, then start a payment.
 
-$terminal->approve($payment);      // or decline(), timeOut(); failToStart() before starting
+$terminal->approve($payment);      // or decline(), timeOut(), failToAnswer(); failToStart() before starting
 $webhook = $terminal->webhook($gateway, $payment);
 $terminal->send($webhook);         // send it late, twice or out of order
 ```

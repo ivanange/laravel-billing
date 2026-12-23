@@ -11,6 +11,7 @@ use Ivanange\Billing\Data\InPersonIntent;
 use Ivanange\Billing\Data\StartedInPersonCharge;
 use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
 use Ivanange\Billing\Gateways\ProviderRegistry;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
@@ -27,6 +28,8 @@ final class FakeTerminal
     private array $charges = [];
 
     private ?string $startFailure = null;
+
+    private ?string $answerFailure = null;
 
     /** Refused by the registry outside the testing environment. */
     public static function install(): self
@@ -69,6 +72,12 @@ final class FakeTerminal
     public function failToStart(string $message = 'The terminal is unreachable.'): void
     {
         $this->startFailure = $message;
+    }
+
+    /** The next check or cancellation gets no answer. The charge itself does not change. */
+    public function failToAnswer(string $message = 'The provider did not answer.'): void
+    {
+        $this->answerFailure = $message;
     }
 
     /** A signed webhook with the charge as it is now. Send it later, twice or out of order. */
@@ -131,6 +140,17 @@ final class FakeTerminal
     }
 
     /** @internal Called by the provider. */
+    /** @internal Throws once after failToAnswer(). */
+    public function answer(): void
+    {
+        if ($this->answerFailure !== null) {
+            $message = $this->answerFailure;
+            $this->answerFailure = null;
+
+            throw GatewayOutcomeUnknown::from($message);
+        }
+    }
+
     public function result(Payment|string $payment): ChargeResult
     {
         $reference = $this->known($payment);

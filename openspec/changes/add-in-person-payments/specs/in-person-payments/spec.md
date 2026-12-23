@@ -15,7 +15,7 @@ The system SHALL let a host app obtain, from the provider of a chosen gateway, t
 - **AND** nothing is stored
 
 #### Scenario: Gateway cannot be used
-- **WHEN** the gateway is inactive or its provider does not take in-person payments
+- **WHEN** the gateway is inactive or deleted, or its provider does not take in-person payments
 - **THEN** the request is refused with a clear reason
 
 ### Requirement: Starting an in-person charge
@@ -71,6 +71,10 @@ The system SHALL let a host app cancel an unpaid in-person charge when the provi
 #### Scenario: Already paid
 - **WHEN** the provider answers that the charge was already paid
 - **THEN** the payment is confirmed
+
+#### Scenario: Payment given up on
+- **WHEN** a payment that failed as declined, abandoned or unverifiable is cancelled and the provider accepts
+- **THEN** the charge is closed at the provider and the payment keeps its reason
 
 #### Scenario: Provider cannot cancel
 - **WHEN** the provider does not support cancelling
