@@ -380,7 +380,7 @@ Sections 13.2 to 13.10 detail v0.3.0. Sections 13.11 to 13.18 cover the later re
 - **UUID/ULID keys.** `billing.keys.billable` and `billing.keys.user` (`int` | `uuid` | `ulid`) are read by the create-table migration to choose `morphs`/`uuidMorphs`/`ulidMorphs` and the type of `recorded_by`, `confirmed_by`, `voided_by` and `refunded_by`. They only take effect on a fresh install; the README and `UPGRADE.md` say so. `PayLinks` and `OnlinePaymentSettler` stop assuming integer billable ids.
 - **Named exceptions.** Subclasses of `BillingException`, thrown from the existing named constructors, so current `catch (BillingException)` code keeps working: `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported`, `GatewayNotOffered`, `SubscriptionNotResumable`.
 - **Money.** `Money::formatUsing(?Closure)` overrides formatting. `Money::toMinor()` parses decimal strings digit by digit instead of going through `float` (today `(float) $major * 10 ** n` can round wrongly for large or many-decimal amounts).
-- **Table names are fixed, not configurable** (decided 2026-11-16). Every table carries one distinctive, readable prefix so it cannot clash with the host app or another package. The prefix itself is still to be chosen (today it is `billing_`); if it changes, one migration renames the tables, as the last item of this step.
+- **Table names are fixed, not configurable** (decided 2026-11-16). Every table carries one distinctive, readable prefix so it cannot clash with the host app or another package. The prefix will be `tally_` (decided 2026-12-23; today it is `billing_`). One migration renames the tables, before v0.3.0.
 
 ### 13.3 Subscription lifecycle (step 4b)
 
@@ -434,7 +434,8 @@ New service `SubscriptionManager`. Every method runs in one transaction with the
 
 These describe what the code does today; phase 4 does not change them.
 
-- §3: `CoveragePeriod.status` is `pending | paid | void`. `overdue` and `waived` were never built.
+- §3: `CoveragePeriod.status` is `pending | paid | void`. `overdue` and `waived` were never built. Decided 2026-12-23: `waived` is dropped (free cover is a complimentary payment) and `overdue` comes back with invoices (step 4i).
+- §3 and §4: gateway availability rules and methods filtered by billable type were never built. Decided 2026-12-23: dropped until an app needs them.
 - §3: `Subscription` has no `grace_days` (it is on the plan) and no `auto_renew`.
 - §5: `NativeSubscriptions` does not exist and is replaced by `ChargesStoredMethod` in §13.15.
 - §7: the widgets and `GatewayMethodPicker` were not built; they are step 4g (§13.13).
