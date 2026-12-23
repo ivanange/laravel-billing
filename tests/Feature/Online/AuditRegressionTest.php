@@ -374,6 +374,20 @@ class AuditRegressionTest extends TestCase
         $this->assertSame('amount_mismatch', $hubtel->refresh()->failure_reason, 'sub-pesewa amounts are not rounded into a match');
     }
 
+    public function test_a_large_hubtel_amount_with_decimals_is_confirmed(): void
+    {
+        // At this size, a float times 100 is off by more than 1e-6.
+        $hubtel = $this->hubtelCheckout();
+        $hubtel->forceFill(['amount' => 123456789013])->save();
+        Http::fake(['api-txnstatus.hubtel.com/*' => Http::response(['responseCode' => '0000', 'data' => [
+            'status' => 'Paid', 'amount' => 1234567890.13, 'clientReference' => $hubtel->reference, 'transactionId' => 't1',
+        ]])]);
+
+        $this->get(route('billing.pay.return', $hubtel->reference))->assertOk();
+
+        $this->assertSame(PaymentStatus::Confirmed, $hubtel->refresh()->status);
+    }
+
     // 6. Reconcile logs errors and marks unverifiable payments
 
     public function test_reconcile_logs_each_verify_error_and_marks_stale_unverifiable_payments(): void
