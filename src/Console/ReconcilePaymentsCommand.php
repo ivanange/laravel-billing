@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Console;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Enums\FailureReason;
@@ -17,7 +18,7 @@ use Ivanange\Billing\Services\OnlinePaymentSettler;
 use Throwable;
 
 /**
- * Catches online payments whose callback and webhook never arrived:
+ * Catches online and in-person payments whose callback and webhook never arrived:
  * re-verifies pending ones with the provider (through each payment's own
  * instance) and fails those still unpaid after the abandon window.
  * Safe to run as often as you like.
@@ -26,7 +27,7 @@ class ReconcilePaymentsCommand extends Command
 {
     protected $signature = 'billing:reconcile-payments';
 
-    protected $description = 'Re-check pending online payments with their provider and fail abandoned ones';
+    protected $description = 'Re-check pending online and in-person payments with their provider and fail abandoned ones';
 
     /** Stored and logged when the status answer was about another payment, instead of its own message. */
     public const NOT_THIS_PAYMENT = 'The provider\'s status answer does not name this payment.';
@@ -63,8 +64,13 @@ class ReconcilePaymentsCommand extends Command
             $instance = $payment->gatewayInstance;
             $provider = $instance->gateway();
 
-            if ($provider instanceof ChargesOnce) {
-                $result = $provider->verify($instance, (string) $payment->reference);
+            $result = match (true) {
+                $payment->isInPerson() => $provider instanceof ChargesInPerson ? $provider->checkInPerson($instance, $payment) : null,
+                $provider instanceof ChargesOnce => $provider->verify($instance, (string) $payment->reference),
+                default => null,
+            };
+
+            if ($result !== null) {
 
                 // An answer that doesn't name this payment (refused lookup, another
                 // payment's data) proves nothing: count it as a failed check. A

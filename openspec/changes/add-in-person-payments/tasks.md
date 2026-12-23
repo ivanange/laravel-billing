@@ -10,13 +10,13 @@
 - [x] 2.1 Share the checkout checks, pending payment and start failure between online and in-person checkout
 - [x] 2.2 Add the in-person service: open device, start, refresh, cancel
 - [x] 2.3 Record a cancelled payment with its own reason, translated in English, French and German
-- [ ] 2.4 Check in-person payments in the reconcile command
-- [ ] 2.5 Hide in-person-only gateways on the pay link page and show the provider id on the payment screen
+- [x] 2.4 Check in-person payments in the reconcile command
+- [x] 2.5 Hide in-person-only gateways on the pay link page and show the provider id on the payment screen
 
 ## 3. Fake provider
 
 - [ ] 3.1 Add the fake provider and the scriptable terminal
-- [ ] 3.2 Refuse test-only providers outside the testing environment
+- [x] 3.2 Refuse test-only providers outside the testing environment
 
 ## 4. Tests and documentation
 

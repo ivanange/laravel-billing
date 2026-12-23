@@ -8,7 +8,9 @@ use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Data\CheckoutRequest;
 use Ivanange\Billing\Exceptions\BillingException;
@@ -65,7 +67,7 @@ class PayLinkController
         ]);
         [$instanceId, $method] = explode(':', (string) $data['choice'], 2);
 
-        $gateway = $this->catalog->instances($plan->currency)->firstWhere('id', (int) $instanceId);
+        $gateway = $this->instances($plan->currency)->firstWhere('id', (int) $instanceId);
         if (! $gateway instanceof GatewayInstance) {
             return back()->withErrors(['choice' => __('billing::billing.errors.gateway_inactive')]);
         }
@@ -96,7 +98,7 @@ class PayLinkController
      */
     private function options(string $currency): array
     {
-        return $this->catalog->instances($currency)
+        return $this->instances($currency)
             ->map(function (GatewayInstance $instance): array {
                 $provider = $instance->gateway();
 
@@ -110,5 +112,20 @@ class PayLinkController
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Gateways a payer can use from a link. A card reader needs the payer on site.
+     *
+     * @return Collection<int, GatewayInstance>
+     */
+    private function instances(string $currency): Collection
+    {
+        return $this->catalog->instances($currency)
+            ->reject(function (GatewayInstance $instance): bool {
+                $provider = $instance->gateway();
+
+                return $provider instanceof ChargesInPerson && ! $provider instanceof ChargesOnce;
+            });
     }
 }

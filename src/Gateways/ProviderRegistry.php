@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Gateways;
 
 use InvalidArgumentException;
 use Ivanange\Billing\Contracts\PaymentProvider;
+use Ivanange\Billing\Contracts\TestOnly;
 
 /**
  * Providers are registered in code (config billing.providers), never as a
@@ -23,6 +24,10 @@ class ProviderRegistry
     {
         if (! is_subclass_of($class, PaymentProvider::class)) {
             throw new InvalidArgumentException("{$class} must implement ".PaymentProvider::class);
+        }
+
+        if (is_subclass_of($class, TestOnly::class) && ! app()->environment('testing')) {
+            throw new InvalidArgumentException("{$class} is a fake provider and can only be registered while testing.");
         }
 
         $this->providers[$class::key()] = $class;
