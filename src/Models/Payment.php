@@ -176,7 +176,13 @@ class Payment extends Model
 
     public function isOnline(): bool
     {
-        return data_get($this->meta, 'checkout') !== null;
+        return data_get($this->meta, 'checkout') !== null && ! $this->isInPerson();
+    }
+
+    /** Taken on a card reader or a phone, through InPersonCheckout. */
+    public function isInPerson(): bool
+    {
+        return data_get($this->meta, 'channel') === 'in_person';
     }
 
     public function formattedAmount(): string
