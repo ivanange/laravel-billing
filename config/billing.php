@@ -15,6 +15,7 @@ return [
         // Ivanange\Billing\Gateways\Providers\PaystackProvider::class,
         // Ivanange\Billing\Gateways\Providers\NotchPayProvider::class,
         // Ivanange\Billing\Gateways\Providers\HubtelProvider::class,
+        // Ivanange\Billing\Gateways\Providers\StripeTerminalProvider::class, // in person, test mode only
     ],
 
     'gateways' => [

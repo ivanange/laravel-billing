@@ -116,13 +116,14 @@ These drivers are built in; only `omnipay/common` is needed. Register `NotchPayP
 **Live sandbox tests** (each is skipped unless its keys are set):
 - Paystack: `PAYSTACK_TEST_SECRET=sk_test_…`
 - NotchPay: `NOTCHPAY_TEST_PUBLIC_KEY=pk_test_…`
+- Stripe Terminal: `STRIPE_TEST_SECRET=sk_test_…`, and `STRIPE_TEST_CURRENCY` (default `usd`; use your account's own, `cad` in Canada)
 - Hubtel: `HUBTEL_TEST_API_ID`, `HUBTEL_TEST_API_KEY`, `HUBTEL_TEST_ACCOUNT`. Hubtel has no public sandbox, so this creates a real, unpaid checkout.
 
 Run them with `vendor/bin/phpunit tests/Live`.
 
 ## In-person payments
 
-For a card tapped or inserted at a desk. The package has the contract, the service and a fake terminal for tests; **it ships no real in-person provider yet**. Your own provider implements `PaymentProvider` and `ChargesInPerson`, plus `CancelsInPerson`, `Refunds` and `ReceivesWebhooks` if the provider supports them.
+For a card tapped or inserted at a desk. The package has the contract, the service and a fake terminal for tests; **the only real provider is a Stripe Terminal proof of concept, in test mode**. Your own provider implements `PaymentProvider` and `ChargesInPerson`, plus `CancelsInPerson`, `Refunds` and `ReceivesWebhooks` if the provider supports them.
 
 ```php
 $checkout = app(InPersonCheckout::class);
@@ -136,6 +137,13 @@ $checkout->cancel($payment);  // stop waiting; if the card was charged first, th
 ```
 
 The device never decides the outcome: a payment is confirmed only when the provider reports the same reference, amount and currency. The webhook and `billing:reconcile-payments` work as they do online. A declined card can be tried again on the same payment. After a timeout the outcome is unknown and the payment stays `pending`: call `refresh()` before trying the card again.
+
+**Stripe Terminal (test mode only).** Add `StripeTerminalProvider::class` to `billing.providers` and create a gateway with a test key and the webhook's signing secret. Send these events to its webhook URL: `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`.
+
+- `openDevice()` returns `connection_token` and `location`; `start()` returns `payment_intent` and `client_secret`. Your mobile app passes them to Stripe's SDK.
+- Live keys are refused, and so is everything when the app's environment is `production`. An environment with another name is not recognised as production: do not register the provider there.
+- Not supported: Interac (Canadian debit cards), ISK and UGX.
+- It has only been tested with faked HTTP, not against Stripe.
 
 **Testing your app.** `FakeTerminal` needs no network and is refused outside the `testing` environment:
 

@@ -27,7 +27,7 @@ class GatewayError extends BillingException
             return null;
         }
 
-        $clean = (string) preg_replace(['/\b(sk|pk|hsk)_(live|test)_[A-Za-z0-9_]+/', '/Bearer\s+\S+/i', '/Basic\s+[A-Za-z0-9+\/=]+/i'], '[redacted]', $message);
+        $clean = (string) preg_replace(['/\b(sk|pk|rk|hsk)_(live|test)_[A-Za-z0-9_]+/', '/\bwhsec_\w+/', '/\bpi_\w+_secret_\w+/', '/Bearer\s+\S+/i', '/Basic\s+[A-Za-z0-9+\/=]+/i'], '[redacted]', $message);
 
         return mb_substr($clean, 0, 300);
     }

@@ -23,9 +23,10 @@ return [
         ],
     ],
 
-    'providers' => ['offline' => 'Offline (bar, Überweisung, Mobile Money)', 'paystack' => 'Paystack (Karten, Mobile Money)', 'notchpay' => 'NotchPay (Mobile Money Kamerun)', 'hubtel' => 'Hubtel (Mobile Money Ghana, Karte)'],
+    'providers' => ['offline' => 'Offline (bar, Überweisung, Mobile Money)', 'paystack' => 'Paystack (Karten, Mobile Money)', 'notchpay' => 'NotchPay (Mobile Money Kamerun)', 'hubtel' => 'Hubtel (Mobile Money Ghana, Karte)', 'stripe_terminal' => 'Stripe Terminal (vor Ort, Testmodus)'],
 
     'methods' => [
+        'card_present' => 'Karte vor Ort',
         'hubtel_checkout' => 'Mobile Money oder Karte (Hubtel)',
         'mtn_momo' => 'MTN Mobile Money',
         'orange_money' => 'Orange Money',
@@ -48,6 +49,8 @@ return [
 
     'errors' => [
         'gateway_misconfigured' => 'Dieses Zahlungs-Gateway ist nicht richtig eingerichtet. Prüfen Sie die Einstellungen.',
+        'stripe_not_in_production' => 'Stripe vor Ort funktioniert nur im Testmodus und ist in der Produktion abgeschaltet.',
+        'stripe_test_key_only' => 'Dieses Gateway akzeptiert nur einen Stripe-Testschlüssel (sk_test_… oder rk_test_…).',
         'not_offline' => 'Online-Gateways können nicht für manuell erfasste Zahlungen verwendet werden.',
         'not_online' => 'Dieses Zahlungs-Gateway nimmt keine Online-Zahlungen an.',
         'not_in_person' => 'Dieses Zahlungs-Gateway nimmt keine Zahlungen vor Ort an.',
@@ -111,6 +114,15 @@ return [
         'api_key_help' => 'Aus Hubtel → Developers. Lassen Sie die IP dieses Servers für Statusabfragen bei Hubtel freischalten.',
         'merchant_account' => 'Händlerkontonummer',
         'merchant_account_help' => 'Ihre Hubtel-Inkassokontonummer (POS Sales ID).',
+    ],
+
+    'stripe_terminal' => [
+        'secret_key' => 'Geheimer Testschlüssel',
+        'secret_key_help' => 'Aus Stripe → Entwickler → API-Schlüssel, im Testmodus (sk_test_… oder rk_test_…). Live-Schlüssel werden abgelehnt.',
+        'webhook_secret' => 'Webhook-Signaturschlüssel',
+        'webhook_secret_help' => 'Vom Webhook-Endpunkt in Stripe (whsec_…). Prüft Webhook-Signaturen.',
+        'location' => 'Standort-ID',
+        'location_help' => 'Der Stripe-Terminal-Standort Ihrer Geräte (tml_…). Die App kann auch für jedes Gerät einen eigenen angeben.',
     ],
 
     'pay' => [
