@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Tests;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
@@ -37,10 +38,36 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        $this->useOwnStorage($app);
+
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('database.default', $this->databaseConnection($app));
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('billing.providers', [OfflineProvider::class, PaystackProvider::class, NotchPayProvider::class, HubtelProvider::class]);
+    }
+
+    /**
+     * Storage::fake() empties a folder inside the storage path. Two suites
+     * running at once in one checkout would delete each other's uploads, so
+     * each process gets its own.
+     */
+    private function useOwnStorage(Application $app): void
+    {
+        static $path = null;
+
+        if ($path === null) {
+            $path = sys_get_temp_dir().'/laravel-billing-tests-'.getmypid().'-'.bin2hex(random_bytes(4));
+
+            foreach (['app/private', 'framework/cache/data', 'framework/sessions', 'framework/testing', 'framework/views', 'logs'] as $folder) {
+                mkdir("{$path}/{$folder}", 0700, true);
+            }
+
+            register_shutdown_function(static fn () => (new Filesystem)->deleteDirectory($path));
+        }
+
+        $app->useStoragePath($path);
+        $app['config']->set('filesystems.disks.local.root', "{$path}/app/private");
+        $app['config']->set('view.compiled', "{$path}/framework/views");
     }
 
     /**
