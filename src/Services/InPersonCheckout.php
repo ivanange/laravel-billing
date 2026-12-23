@@ -61,7 +61,7 @@ final class InPersonCheckout
         $provider = $this->provider($request->gateway);
         $this->assertSellable($request);
 
-        $payment = $this->createPending($request, ['channel' => 'in_person']);
+        $payment = $this->createPending($request, 'former_plan', ['channel' => 'in_person']);
 
         try {
             $started = $provider->startInPerson($request->gateway, new InPersonIntent(

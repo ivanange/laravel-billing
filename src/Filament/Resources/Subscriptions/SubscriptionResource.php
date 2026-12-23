@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Filament\Resources\Subscriptions;
 
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Filament\Actions\ActionGroup;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -17,16 +18,32 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PeriodStatus;
+use Ivanange\Billing\Enums\SubscriptionStatus;
+use Ivanange\Billing\Filament\Actions\CancelSubscriptionAction;
+use Ivanange\Billing\Filament\Actions\CancelSubscriptionNowAction;
+use Ivanange\Billing\Filament\Actions\ChangePlanAction;
+use Ivanange\Billing\Filament\Actions\ResumeSubscriptionAction;
 use Ivanange\Billing\Filament\Concerns\GatedResource;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Support\BillableName;
 
 /**
- * Read-only overview: who is covered, on which plan, until when.
+ * Who is covered, on which plan, until when. Rows are changed only through
+ * the actions, never edited.
  */
 class SubscriptionResource extends Resource
 {
     use GatedResource;
+
+    /** Filter option => scope on Subscription. */
+    private const STATES = [
+        'active' => 'active',
+        'grace' => 'onGracePeriod',
+        'lapsed' => 'lapsed',
+        'never_paid' => 'neverPaid',
+        'cancelled' => 'cancelled',
+        'ended' => 'ended',
+    ];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
@@ -85,7 +102,17 @@ class SubscriptionResource extends Resource
                     ->label(__('billing::billing.ui.payment.for'))
                     ->formatStateUsing(fn (Subscription $record): string => BillableName::of($record->billable)),
                 TextColumn::make('plan.name')->label(__('billing::billing.ui.plan.label')),
-                TextColumn::make('paid_until')->label(__('billing::billing.ui.subscription.paid_until'))->date()->sortable()->placeholder('—'),
+                TextColumn::make('status')
+                    ->label(__('billing::billing.ui.payment.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (SubscriptionStatus $state): string => $state->label())
+                    ->color(fn (SubscriptionStatus $state): string => $state === SubscriptionStatus::Active ? 'success' : 'gray')
+                    ->tooltip(fn (Subscription $record): ?string => $record->cancel_reason),
+                TextColumn::make('paid_until')
+                    ->label(__('billing::billing.ui.subscription.paid_until'))
+                    // Just after a plan change, the date is the former plan's.
+                    ->state(fn (Subscription $record): ?CarbonImmutable => $record->paid_until ?? ($record->switched_from_id === null ? null : $record->coverEndsOn()))
+                    ->date()->sortable()->placeholder('—'),
                 IconColumn::make('covered_now')->label(__('billing::billing.ui.subscription.covered_now'))->boolean(),
             ])
             ->filters([
@@ -95,8 +122,13 @@ class SubscriptionResource extends Resource
                         true: fn (Builder $q) => $q->whereHas('coveragePeriods', fn (Builder $p) => self::coveringToday($p)),
                         false: fn (Builder $q) => $q->whereDoesntHave('coveragePeriods', fn (Builder $p) => self::coveringToday($p)),
                     ),
+                SelectFilter::make('state')
+                    ->label(__('billing::billing.ui.payment.status'))
+                    ->options(fn (): array => array_map(fn (string $key): string => __('billing::billing.ui.subscription.states.'.$key), array_combine(array_keys(self::STATES), array_keys(self::STATES))))
+                    ->query(fn (Builder $query, array $data): Builder => isset(self::STATES[$data['value'] ?? '']) ? $query->scopes(self::STATES[$data['value']]) : $query),
                 SelectFilter::make('plan_id')->label(__('billing::billing.ui.plan.label'))->relationship('plan', 'name'),
-            ]);
+            ])
+            ->recordActions([ActionGroup::make([ChangePlanAction::make(), CancelSubscriptionAction::make(), CancelSubscriptionNowAction::make(), ResumeSubscriptionAction::make()])]);
     }
 
     /**

@@ -6,10 +6,12 @@ namespace Ivanange\Billing\Console;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\SubscriptionStatus;
 use Ivanange\Billing\Events\CoverageExpiring;
 use Ivanange\Billing\Events\CoverageLapsed;
+use Ivanange\Billing\Models\Subscription;
 
 /**
  * Daily: announce cover that is about to end and cover that just ended.
@@ -40,53 +42,76 @@ class CheckCoverageCommand extends Command
 
     private function expiring(CarbonImmutable $today, int $daysBefore): int
     {
-        $count = 0;
+        $last = $today->addDays($daysBefore);
 
-        Billing::query('subscription')
-            ->with('plan')
-            ->where('status', SubscriptionStatus::Active->value)
-            ->where('paid_until', '>=', $today)
-            ->where('paid_until', '<=', $today->addDays($daysBefore))
-            ->chunkById(200, function ($subscriptions) use (&$count): void {
-                foreach ($subscriptions as $subscription) {
-                    if ($subscription->expiry_notified_for?->equalTo($subscription->paid_until)) {
-                        continue;
-                    }
-
-                    $subscription->forceFill(['expiry_notified_for' => $subscription->paid_until])->save();
-                    event(new CoverageExpiring($subscription));
-                    $count++;
-                }
-            });
-
-        return $count;
+        return $this->notify(
+            $this->active()->where(fn (Builder $query) => $query
+                ->where(fn (Builder $own) => $own->where('paid_until', '>=', $today)->where('paid_until', '<=', $last))
+                ->orWhere(fn (Builder $switched) => $this->tookOver($switched)
+                    ->where(fn (Builder $q) => $q->whereNull('paid_until')->orWhere('paid_until', '<=', $last)))),
+            'expiry_notified_for',
+            fn (CarbonImmutable $end): bool => $end->betweenIncluded($today, $last),
+            CoverageExpiring::class,
+        );
     }
 
     private function lapsed(CarbonImmutable $today): int
     {
+        // Bounded window (grace up to a year) so old history isn't scanned daily.
+        $oldest = $today->subDays(self::LAPSE_LOOKBACK_DAYS + 366);
+
+        return $this->notify(
+            $this->active()->where(fn (Builder $query) => $query
+                ->where(fn (Builder $own) => $own->where('paid_until', '<', $today)->where('paid_until', '>=', $oldest))
+                ->orWhere(fn (Builder $switched) => $this->tookOver($switched)
+                    ->where(fn (Builder $q) => $q->whereNull('paid_until')->orWhere('paid_until', '<', $today)))),
+            'lapse_notified_for',
+            fn (CarbonImmutable $end, Subscription $subscription): bool => $end->lt($today)
+                && (bool) $subscription->graceEndsOn()?->betweenIncluded($today->subDays(self::LAPSE_LOOKBACK_DAYS), $today->subDay()),
+            CoverageLapsed::class,
+        );
+    }
+
+    /** @return Builder<Subscription> */
+    private function active(): Builder
+    {
+        return Billing::query('subscription')->with('plan')->where('status', SubscriptionStatus::Active->value);
+    }
+
+    /**
+     * After a plan change the cover may still be the former plan's, so
+     * paid_until alone does not tell when it ends.
+     *
+     * @param  Builder<Subscription>  $query
+     * @return Builder<Subscription>
+     */
+    private function tookOver(Builder $query): Builder
+    {
+        return $query->whereNotNull('switched_from_id');
+    }
+
+    /**
+     * @param  Builder<Subscription>  $subscriptions
+     * @param  callable(CarbonImmutable, Subscription): bool  $due
+     * @param  class-string  $event
+     */
+    private function notify(Builder $subscriptions, string $marker, callable $due, string $event): int
+    {
         $count = 0;
 
-        Billing::query('subscription')
-            ->with('plan')
-            ->where('status', SubscriptionStatus::Active->value)
-            ->where('paid_until', '<', $today)
-            // Bounded window (grace up to a year) so old history isn't scanned daily.
-            ->where('paid_until', '>=', $today->subDays(self::LAPSE_LOOKBACK_DAYS + 366))
-            ->chunkById(200, function ($subscriptions) use ($today, &$count): void {
-                foreach ($subscriptions as $subscription) {
-                    $graceEnd = $subscription->graceEndsOn();
-                    $justLapsed = $graceEnd !== null && $graceEnd->lt($today)
-                        && $graceEnd->gte($today->subDays(self::LAPSE_LOOKBACK_DAYS));
+        $subscriptions->chunkById(200, function ($chunk) use ($marker, $due, $event, &$count): void {
+            foreach ($chunk as $subscription) {
+                $end = $subscription->switched_from_id === null ? $subscription->paid_until : $subscription->coverEndsOn();
 
-                    if (! $justLapsed || $subscription->lapse_notified_for?->equalTo($subscription->paid_until)) {
-                        continue;
-                    }
-
-                    $subscription->forceFill(['lapse_notified_for' => $subscription->paid_until])->save();
-                    event(new CoverageLapsed($subscription));
-                    $count++;
+                if ($end === null || $subscription->getAttribute($marker)?->equalTo($end) || ! $due($end, $subscription)) {
+                    continue;
                 }
-            });
+
+                $subscription->forceFill([$marker => $end])->save();
+                event(new $event($subscription));
+                $count++;
+            }
+        });
 
         return $count;
     }

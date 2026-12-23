@@ -16,8 +16,8 @@
     @php($offline = collect($options)->where('online', false)->values())
     @php($fields = $online->pluck('fields')->flatten()->unique()->values()->all())
 
-    @if ($checking)
-        <div class="card"><p role="status">{{ __('billing::billing.pay.result.amount_to_check') }}</p></div>
+    @if ($notice)
+        <div class="card"><p role="status">{{ $notice }}</p></div>
     @elseif ($online->isEmpty() && $offline->isEmpty())
         <div class="card"><p>{{ __('billing::billing.pay.no_gateways') }}</p></div>
     @endif

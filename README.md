@@ -167,9 +167,36 @@ $webhook = $terminal->webhook($gateway, $payment);
 $terminal->send($webhook);         // send it late, twice or out of order
 ```
 
+## Cancelling, resuming and changing plan
+
+Four actions on the subscriptions list, also available in code:
+
+```php
+$subscriptions = app(SubscriptionManager::class);
+
+$subscriptions->cancel($subscription, 'Moved away', $user);    // paid cover runs to its end, reminders stop
+$subscriptions->cancelNow($subscription, 'Fraud', $user);      // cover ends today, grace included
+$subscriptions->resume($subscription);
+$new = $subscriptions->changePlan($subscription, $pro);        // continues where the current cover ends
+$new = $subscriptions->changePlan($subscription, $pro, now: true); // the current cover ends today
+```
+
+- None of them sends money back. Refund the payment separately.
+- A cancelled subscription resumes by itself when a payment made after the cancellation is confirmed.
+- After a plan change the customer has no cover on the new plan until they pay for it. The plan they left is closed: no payment can be recorded or started on it, and old pay links say that the plan has changed.
+- With `now: true`, `SubscriptionSwitched::$unusedAmount` gives what was paid for the days cut, in minor units. The package credits nothing itself.
+- In your own reminders use `$subscription->coverEndsOn()`. Just after a plan change `paid_until` is still empty, and `coverEndsOn()` gives the end of the cover being continued.
+
+Each question below is a method and a query scope, with the same answer: `active`, `cancelled`, `covered($on)`, `onGracePeriod($on)`, `lapsed($on)`, `ended($on)`, `neverPaid` and `expiringWithin($days)`.
+
+```php
+$farmer->subscriptionTo($plan)?->onGracePeriod();
+Subscription::query()->expiringWithin(7)->get();
+```
+
 ## Events
 
-`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentAmountToCheck`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`.
+`PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentAmountToCheck`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`, `SubscriptionCancelled`, `SubscriptionResumed`, `SubscriptionSwitched`.
 
 Two more follow each provider webhook, once any payment it concerns is settled:
 
@@ -180,7 +207,7 @@ The payload comes from the provider and can hold phone numbers and emails. A que
 
 ## Errors
 
-Every rule the package enforces throws a `BillingException`, with a translated message that is safe to show to staff. Four kinds have their own class: `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported` and `GatewayNotOffered`.
+Every rule the package enforces throws a `BillingException`, with a translated message that is safe to show to staff. Five kinds have their own class: `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported`, `GatewayNotOffered` and `SubscriptionNotResumable`.
 
 ## Amounts
 
@@ -196,6 +223,8 @@ Money::formatUsing(fn (int $minor, string $currency, ?string $locale): string =>
 ## Authorization
 
 Gate abilities `billing.view`, `billing.record`, `billing.confirm`, `billing.void` and `billing.manage` allow any signed-in user unless your app defines them, or you set `billing.authorize_by_default` to `false`.
+
+`billing.manage-subscriptions` covers cancelling, resuming and changing plan. Unless your app defines it, it gives the same answer as `billing.manage`.
 
 `billing.refund` sends money back, so it is **denied** unless your app defines it. `billing.record` receives the billable as its argument (for the record action, each billable recorded for and the payer named; for pay links, the billable), so you can scope per record or tenant. The group bulk action's visibility is checked without one.
 

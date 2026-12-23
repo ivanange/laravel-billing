@@ -18,6 +18,7 @@ use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Periods\Span;
 use Ivanange\Billing\Support\Money;
+use Ivanange\Billing\Support\SubscriptionFamily;
 
 /**
  * Creates the pending coverage periods a payment buys and allocates the
@@ -28,14 +29,17 @@ class CoverageAllocator
 {
     public function __construct(private readonly CoverageLedger $ledger) {}
 
-    public function allocate(Payment $payment, PaymentDraft $draft): void
+    /**
+     * @param  bool  $refuseFormerPlan  true for a payment made now; false for money already received, which always gives its cover
+     */
+    public function allocate(Payment $payment, PaymentDraft $draft, bool $refuseFormerPlan = false): void
     {
         foreach ($draft->billables as $billable) {
-            $this->coverBillable($payment, $draft, $billable);
+            $this->coverBillable($payment, $draft, $billable, $refuseFormerPlan);
         }
     }
 
-    private function coverBillable(Payment $payment, PaymentDraft $draft, Model&Billable $billable): void
+    private function coverBillable(Payment $payment, PaymentDraft $draft, Model&Billable $billable, bool $refuseFormerPlan): void
     {
         $payer = $draft->subscriptionPayer($billable);
         $subscription = Billing::query('subscription')->firstOrCreate(
@@ -50,7 +54,13 @@ class CoverageAllocator
                 'gateway_instance_id' => $draft->gateway->getKey(),
             ],
         );
-        $subscription = Billing::query('subscription')->lockForUpdate()->findOrFail($subscription->getKey());
+        // The others too: where cover starts depends on the plans before this one.
+        $family = SubscriptionFamily::around($subscription, lock: true);
+        $subscription = $family->current($subscription);
+
+        if ($refuseFormerPlan && $family->isFormerPlan($subscription)) {
+            throw BillingException::because('former_plan_of', ['billable' => $billable->billingName()]);
+        }
 
         // Locking read: under MySQL REPEATABLE READ a plain read would use the
         // transaction's old snapshot and miss periods another admin just
@@ -60,7 +70,7 @@ class CoverageAllocator
             ->lockForUpdate()
             ->get(['starts_on', 'ends_on']);
 
-        $spans = $draft->term->spans($draft->startsOn ?? $this->defaultStart($subscription, $taken));
+        $spans = $draft->term->spans($draft->startsOn ?? $this->defaultStart($subscription, $family));
         if (! $draft->allowOverlap) {
             $this->guardOverlap($taken, $spans, $billable);
         }
@@ -90,22 +100,16 @@ class CoverageAllocator
     }
 
     /**
-     * Continue right after the last reserved day while the cover is still
-     * running or in grace; after a lapse, start today (no back-paying gaps).
-     *
-     * @param  Collection<int, CoveragePeriod>  $taken
+     * Continue right after the last reserved day, on this plan or one it took
+     * over from, while that cover is still running or in grace; after a
+     * lapse, start today (no back-paying gaps).
      */
-    private function defaultStart(Subscription $subscription, Collection $taken): CarbonImmutable
+    private function defaultStart(Subscription $subscription, SubscriptionFamily $family): CarbonImmutable
     {
         $today = CarbonImmutable::today();
-        $last = $taken->max(fn (CoveragePeriod $period) => $period->ends_on);
-        $next = $last?->addDay();
+        $last = $family->lastPeriod($subscription, PeriodStatus::occupying());
 
-        if ($next !== null && $next->addDays((int) $subscription->plan->grace_days)->gte($today)) {
-            return $next;
-        }
-
-        return $today;
+        return $last !== null && $last->grace_ends_on->addDay()->gte($today) ? $last->ends_on->addDay() : $today;
     }
 
     /**

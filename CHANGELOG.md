@@ -22,6 +22,13 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Breaking and behaviour changes
 
+- **Subscriptions can be cancelled, resumed and moved to another plan.** To upgrade:
+  1. Run `php artisan migrate`: `2026_12_25_000001` adds nullable columns to subscriptions and coverage periods. No row changes.
+  2. If you send your own reminders from `paid_until`, use `$subscription->coverEndsOn()`: just after a plan change `paid_until` is empty on the new subscription.
+  3. The new ability `billing.manage-subscriptions` gives the same answer as `billing.manage` until you define it.
+  4. If your code sets a subscription's status to `cancelled` itself, use `SubscriptionManager::cancel()`. A payment confirmed on a cancelled subscription now resumes it, unless the payment was created before `cancelled_at`.
+  5. If you published the pay views, publish them again: `pay/show` now receives `notice` instead of `checking`. If you published the language files, add the new keys.
+  6. `Subscription::graceEndsOn()` now reads the grace end stored on the period. The `PaymentConfirmer` constructor gained a parameter.
 - **A wrong amount no longer fails the payment.** When the provider says "paid" with another amount or currency, or an amount that cannot be read, the payment becomes `PaymentStatus::AmountToCheck` ("Paid, amount to check") instead of `Failed`. Staff accept the amount or close the payment. To upgrade:
   1. These payments no longer fire `PaymentFailed`. If you listen for it to catch them, listen for `PaymentAmountToCheck`.
   2. They no longer get the failure reason `amount_mismatch`. The enum case stays, for payments that already have it.
@@ -61,6 +68,8 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- `SubscriptionManager` (`cancel`, `cancelNow`, `resume`, `changePlan`) with four actions on the subscriptions list, and the `SubscriptionCancelled`, `SubscriptionResumed` and `SubscriptionSwitched` events.
+- Questions about a subscription, each a method and a query scope: `active`, `cancelled`, `covered`, `onGracePeriod`, `lapsed`, `ended`, `neverPaid`, `expiringWithin`. Also `coverEndsOn()`, `HasBilling::subscriptionTo()`, and a status column and filter on the subscriptions list.
 - "Paid, amount to check": the `AmountChecker` service, the `PaymentAmountToCheck` event, the **Accept amount** and **Ask the provider again** actions, and `expected_amount` on payments. The badge and `billing:reconcile-payments` count them, and no new online payment for the same plan starts meanwhile. Accepting sends the amount that was shown, so one the provider corrected in the meantime is refused.
 - `billing.keys` sets the key type (`int`, `uuid` or `ulid`) of the user, billable and payer columns on a new install. With nothing configured the tables are the same as before. Existing installs: leave it alone.
 - `billing.models` replaces any of the nine models with an app's own class, which must extend the package's. `Billing::model()` and `Billing::query()` give the class in use.

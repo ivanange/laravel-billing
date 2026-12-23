@@ -20,6 +20,7 @@ use Ivanange\Billing\Enums\PeriodStatus;
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property CarbonImmutable $grace_ends_on
+ * @property CarbonImmutable|null $original_ends_on the old end, only when "cancel now" cut this period
  * @property string|null $label
  * @property int $amount
  * @property string $currency
@@ -40,6 +41,7 @@ class CoveragePeriod extends Model
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'grace_ends_on' => 'immutable_date',
+            'original_ends_on' => 'immutable_date',
             'amount' => 'integer',
             'status' => PeriodStatus::class,
         ];

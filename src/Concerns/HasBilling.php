@@ -38,6 +38,12 @@ trait HasBilling
         return $this->morphMany(Billing::model('coverage_period'), 'billable');
     }
 
+    /** This billable's subscription to the plan, active or cancelled; null if it never had one. */
+    public function subscriptionTo(Plan $plan): ?Subscription
+    {
+        return $this->subscriptions()->where('plan_id', $plan->getKey())->first();
+    }
+
     public function isCovered(?DateTimeInterface $on = null, ?Plan $plan = null): bool
     {
         $query = $this->coveragePeriods()->getQuery();
