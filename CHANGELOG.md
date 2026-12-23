@@ -13,6 +13,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 > - Migration `2026_11_16_000001`: nullable `refund_started_at`, `refund_resolved_at`, `refund_resolved_by`, `refund_resolution` on payments.
 > - `PaymentRefunder::resolveStuck()` refuses while the refund call may still be running (HTTP timeout + 60 s); it records who decided and fires `StuckRefundResolved`. `PaymentRefunder` and `OnlineCheckout` constructors gained a parameter.
 > - A refund the provider accepted but that could not be recorded stays "refund in progress" with `meta.refund_accepted` and throws `refund_sent_not_recorded`. A 2xx refund answer is never treated as a refusal.
+> - `PaymentRefunder::refund()` refuses to run inside an open database transaction (`refund_inside_transaction`). A new refund clears the `refund_resolved_*` values and `refund_resolution` of an earlier one.
 > - `FailureReason` enum. **Breaking for published language files:** `billing.failure.*` moved to `billing.enums.failure_reason.*`; `ui.payment.awaiting_badge` became `attention_badge`. `OnlinePaymentSettler::abandon()` takes the enum.
 > - Every service (record, confirm, void, checkout start, gateway activation) now fires its events after the outermost commit, never on rollback.
 > - One pay link can start at most `pay_links.checkouts_per_link_per_hour` checkouts (default 20).

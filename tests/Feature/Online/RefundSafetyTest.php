@@ -97,6 +97,40 @@ class RefundSafetyTest extends TestCase
         $this->assertTrue(CarbonImmutable::now()->equalTo($payment->refund_started_at));
     }
 
+    public function test_a_refund_inside_the_apps_transaction_is_refused_before_the_provider_is_called(): void
+    {
+        $payment = $this->confirmedPaystack();
+        Http::fake(['api.paystack.co/refund' => Http::failedConnection('Operation timed out')]);
+
+        try {
+            DB::transaction(fn () => app(PaymentRefunder::class)->refund($payment, null));
+            $this->fail('The refund ran inside a transaction.');
+        } catch (BillingException $e) {
+            $this->assertSame(__('billing::billing.errors.refund_inside_transaction'), $e->getMessage());
+        }
+
+        Http::assertNotSent(fn ($request): bool => str_ends_with($request->url(), '/refund'));
+        $this->assertSame(PaymentStatus::Confirmed, $payment->refresh()->status);
+        $this->assertNull($payment->refund_started_at);
+    }
+
+    public function test_a_new_refund_clears_who_settled_the_previous_one(): void
+    {
+        $payment = $this->confirmedPaystack();
+        $this->refundTimesOut($payment);
+        CarbonImmutable::setTestNow(CarbonImmutable::now()->addSeconds($this->window()));
+        app(PaymentRefunder::class)->resolveStuck($payment, false, null);
+        $this->assertNotNull($payment->refresh()->refund_resolved_at);
+
+        $this->refundTimesOut($payment);
+
+        $payment->refresh();
+        $this->assertSame(PaymentStatus::Refunding, $payment->status);
+        $this->assertNull($payment->refund_resolved_at);
+        $this->assertNull($payment->refund_resolved_by);
+        $this->assertNull($payment->refund_resolution);
+    }
+
     public function test_a_refund_still_in_flight_cannot_be_settled_by_another_admin(): void
     {
         $payment = $this->confirmedPaystack();
@@ -246,6 +280,7 @@ class RefundSafetyTest extends TestCase
         $payment = $this->confirmedPaystack();
         Payment::query()->whereKey($payment->id)->update(['status' => PaymentStatus::Refunding->value]);
         Event::fake([StuckRefundResolved::class]);
+        Log::spy();
 
         try {
             DB::transaction(function () use ($payment): void {
@@ -257,6 +292,7 @@ class RefundSafetyTest extends TestCase
         }
 
         Event::assertNotDispatched(StuckRefundResolved::class);
+        Log::shouldNotHaveReceived('info');
         $this->assertSame(PaymentStatus::Refunding, $payment->refresh()->status);
     }
 

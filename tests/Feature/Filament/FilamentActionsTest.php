@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Tests\Feature\Filament;
 
 use DateTimeInterface;
+use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -106,7 +107,11 @@ class FilamentActionsTest extends FilamentTestCase
 
         Livewire::test(ViewPayment::class, ['record' => $online->id])->assertActionHidden('refundPayment');
         Gate::define('billing.refund', fn (): bool => true);
-        Livewire::test(ViewPayment::class, ['record' => $online->id])->callAction('refundPayment');
+        // What a panel with databaseTransactions() does; a refund must still run outside one.
+        Action::configureUsing(
+            fn (Action $action): Action => $action->databaseTransaction(),
+            during: fn () => Livewire::test(ViewPayment::class, ['record' => $online->id])->callAction('refundPayment'),
+        );
         $this->assertSame(PaymentStatus::Refunded, $online->refresh()->status);
     }
 

@@ -56,6 +56,7 @@ return [
         'gateway_error' => 'The payment provider could not be reached or refused the request. Please try again.',
         'omnipay_missing' => 'Online payments need the omnipay/common package.',
         'refund_not_supported' => 'This gateway cannot refund payments.',
+        'refund_inside_transaction' => 'This refund was not sent: it cannot run inside a database transaction. Call it after the transaction has been committed.',
         'not_refundable' => 'Only confirmed payments can be refunded.',
         'refund_outcome_unknown' => 'The provider did not confirm the refund. It may still have gone through: check this payment with the provider before doing anything else. It stays marked “Refund in progress” until then.',
         'not_refunding' => 'Only payments marked “Refund in progress” can be settled this way.',

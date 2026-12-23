@@ -56,6 +56,7 @@ return [
         'gateway_error' => 'Le prestataire de paiement est injoignable ou a refusé la demande. Veuillez réessayer.',
         'omnipay_missing' => 'Les paiements en ligne nécessitent le paquet omnipay/common.',
         'refund_not_supported' => 'Cette passerelle ne peut pas rembourser.',
+        'refund_inside_transaction' => 'Ce remboursement n’a pas été envoyé : il ne peut pas s’exécuter dans une transaction de base de données. Lancez-le une fois la transaction validée.',
         'not_refundable' => 'Seuls les paiements confirmés peuvent être remboursés.',
         'refund_outcome_unknown' => 'Le prestataire n’a pas confirmé le remboursement. Il a peut-être quand même abouti : vérifiez ce paiement auprès du prestataire avant toute autre action. Il reste marqué « Remboursement en cours » d’ici là.',
         'not_refunding' => 'Seuls les paiements marqués « Remboursement en cours » peuvent être réglés ainsi.',

@@ -56,6 +56,7 @@ return [
         'gateway_error' => 'Der Zahlungsanbieter ist nicht erreichbar oder hat die Anfrage abgelehnt. Bitte versuchen Sie es erneut.',
         'omnipay_missing' => 'Online-Zahlungen benötigen das Paket omnipay/common.',
         'refund_not_supported' => 'Dieses Gateway kann keine Zahlungen erstatten.',
+        'refund_inside_transaction' => 'Diese Erstattung wurde nicht gesendet: Sie kann nicht innerhalb einer Datenbanktransaktion ausgeführt werden. Starten Sie sie, nachdem die Transaktion abgeschlossen ist.',
         'not_refundable' => 'Nur bestätigte Zahlungen können erstattet werden.',
         'refund_outcome_unknown' => 'Der Anbieter hat die Erstattung nicht bestätigt. Sie kann trotzdem erfolgt sein: Prüfen Sie diese Zahlung beim Anbieter, bevor Sie etwas anderes tun. Bis dahin bleibt sie als „Erstattung läuft“ markiert.',
         'not_refunding' => 'Nur Zahlungen mit dem Status „Erstattung läuft“ können so abgeschlossen werden.',

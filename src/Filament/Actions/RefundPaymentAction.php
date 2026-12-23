@@ -34,6 +34,8 @@ class RefundPaymentAction extends Action
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('danger')
             ->requiresConfirmation()
+            // A panel may wrap its actions in a transaction; refund() refuses to run in one.
+            ->databaseTransaction(false)
             ->modalDescription(__('billing::billing.ui.payment.refund_help'))
             ->visible(fn (Payment $record): bool => $record->status === PaymentStatus::Confirmed
                 && $record->gatewayInstance->gateway() instanceof Refunds
