@@ -120,6 +120,35 @@ These drivers are built in; only `omnipay/common` is needed. Register `NotchPayP
 
 Run them with `vendor/bin/phpunit tests/Live`.
 
+## In-person payments
+
+For a card tapped or inserted at a desk. The package has the contract, the service and a fake terminal for tests; **it ships no real in-person provider yet**. Your own provider implements `PaymentProvider` and `ChargesInPerson`, plus `CancelsInPerson`, `Refunds` and `ReceivesWebhooks` if the provider supports them.
+
+```php
+$checkout = app(InPersonCheckout::class);
+
+$session = $checkout->openDevice($gateway, new DeviceRequest(location: 'loc_1')); // what the device needs to connect
+$started = $checkout->start($checkoutRequest, deviceId: 'reader_1');              // creates the pending payment
+// Hand $started->clientData to the device. $started->reference finds the payment.
+
+$checkout->refresh($payment); // ask the provider for the outcome
+$checkout->cancel($payment);  // stop waiting; if the card was charged first, the payment is confirmed instead
+```
+
+The device never decides the outcome: a payment is confirmed only when the provider reports the same reference, amount and currency. The webhook and `billing:reconcile-payments` work as they do online. A declined card can be tried again on the same payment. After a timeout the outcome is unknown and the payment stays `pending`: call `refresh()` before trying the card again.
+
+**Testing your app.** `FakeTerminal` needs no network and is refused outside the `testing` environment:
+
+```php
+$terminal = FakeTerminal::install();
+// Create a gateway with the provider FakeInPersonProvider::key(), a `webhook_secret`
+// credential and the method FakeInPersonProvider::CARD_PRESENT, then start a payment.
+
+$terminal->approve($payment);      // or decline(), timeOut(), failToAnswer(); failToStart() before starting
+$webhook = $terminal->webhook($gateway, $payment);
+$terminal->send($webhook);         // send it late, twice or out of order
+```
+
 ## Events
 
 `PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`.

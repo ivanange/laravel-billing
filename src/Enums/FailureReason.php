@@ -29,6 +29,7 @@ enum FailureReason: string
      * name the payment: it may really have been paid.
      */
     case Unverifiable = 'unverifiable';
+    case Cancelled = 'cancelled';
 
     /**
      * Failed payments a later verified success may still confirm, so the

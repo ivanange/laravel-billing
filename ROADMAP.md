@@ -52,4 +52,4 @@ Before it is merged:
 
 ## Not planned
 
-- **Stripe and PayPal drivers.** Left out on purpose (`docs/DESIGN.md` §12.6). If an app needs Stripe, the plan is a small in-package Stripe Checkout driver, built the same way as NotchPay and Hubtel.
+- **Stripe and PayPal drivers.** Left out on purpose (`docs/DESIGN.md` §12.6). If an app needs Stripe, the plan is a small in-package Stripe Checkout driver, built the same way as NotchPay and Hubtel. This is about online payments. One exception: Stripe is the planned first provider for **in-person** payments, as a proof of concept in test mode only (`docs/DESIGN.md` §12.6).

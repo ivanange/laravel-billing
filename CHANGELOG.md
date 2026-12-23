@@ -44,6 +44,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- In-person card payments: the `ChargesInPerson` and `CancelsInPerson` contracts, the `InPersonCheckout` service, and `FakeTerminal` for tests (refused outside the `testing` environment). No real provider yet. `Payment::isOnline()` is now true only for hosted checkouts; `Payment::isInPerson()` is new.
 - `BillingPlugin` methods: `payments()`, `subscriptions()`, `plans()`, `gatewayInstances()` (switch a resource off, like `calendars()`), `billableSearchColumns()`, `payerQueryUsing()`, `current()` and `currentPanel()`.
 - "Paid by" payer picker on the record payment actions (`PayerFields`, `PayerQuery`), with case-insensitive search by the configured columns or the key.
 - `PaymentRefunder::resolveStuck()`, `PaymentRefunder::resolvableAt()`, `ResolveStuckRefundAction`, `GatewayOutcomeUnknown`.
