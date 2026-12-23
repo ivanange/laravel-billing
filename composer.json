@@ -62,6 +62,11 @@
         "sort-packages": true,
         "allow-plugins": {
             "php-http/discovery": false
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout 4.x memory exhaustion when reading a crafted ODS/XLSX file. Dev only, through Filament 5, which has no release that allows a fixed version. This package reads no spreadsheets. Remove once Filament allows it."
+            }
         }
     },
     "minimum-stability": "stable",
