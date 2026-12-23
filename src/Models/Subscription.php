@@ -26,7 +26,7 @@ use Ivanange\Billing\Enums\SubscriptionStatus;
  */
 class Subscription extends Model
 {
-    protected $table = 'billing_subscriptions';
+    protected $table = 'tally_subscriptions';
 
     protected $fillable = ['plan_id', 'billable_type', 'billable_id', 'payer_type', 'payer_id', 'gateway_instance_id', 'status'];
 

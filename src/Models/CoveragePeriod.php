@@ -26,7 +26,7 @@ use Ivanange\Billing\Enums\PeriodStatus;
  */
 class CoveragePeriod extends Model
 {
-    protected $table = 'billing_coverage_periods';
+    protected $table = 'tally_coverage_periods';
 
     protected $fillable = [
         'subscription_id', 'billable_type', 'billable_id', 'starts_on', 'ends_on',
@@ -73,6 +73,6 @@ class CoveragePeriod extends Model
      */
     public function payments(): BelongsToMany
     {
-        return $this->belongsToMany(Payment::class, 'billing_payment_allocations')->withPivot('amount')->withTimestamps();
+        return $this->belongsToMany(Payment::class, 'tally_payment_allocations')->withPivot('amount')->withTimestamps();
     }
 }

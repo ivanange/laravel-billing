@@ -25,7 +25,7 @@ use LogicException;
  */
 class PlanPrice extends Model
 {
-    protected $table = 'billing_plan_prices';
+    protected $table = 'tally_plan_prices';
 
     protected $fillable = ['plan_id', 'label', 'duration_unit', 'duration_count', 'calendar_id', 'amount', 'sort'];
 

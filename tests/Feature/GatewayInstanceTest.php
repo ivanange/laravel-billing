@@ -100,7 +100,7 @@ class GatewayInstanceTest extends TestCase
     {
         $instance = $this->gateway(['credentials' => ['secret_key' => 'sk_live_supersecret']]);
 
-        $raw = DB::table('billing_gateway_instances')->where('id', $instance->id)->value('credentials');
+        $raw = DB::table('tally_gateway_instances')->where('id', $instance->id)->value('credentials');
 
         $this->assertStringNotContainsString('supersecret', (string) $raw);
         $this->assertSame('sk_live_supersecret', $instance->refresh()->credentials['secret_key']);

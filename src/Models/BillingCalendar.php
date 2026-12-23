@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class BillingCalendar extends Model
 {
-    protected $table = 'billing_calendars';
+    protected $table = 'tally_calendars';
 
     protected $fillable = ['name'];
 

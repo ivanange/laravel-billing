@@ -22,7 +22,7 @@ On `main` since 2026-12-23. Releasing a version is a separate decision.
 
 ### v0.3.0: extensibility, lifecycle, receipts
 
-- [ ] **Table prefix.** Rename the tables from `billing_` to `tally_`, so they cannot clash with an app's own billing tables.
+- [x] **Table prefix.** Rename the tables from `billing_` to `tally_`, so they cannot clash with an app's own billing tables.
 - [ ] **Extensibility.** Swappable models, route toggles, webhook events, UUID/ULID keys, named exceptions, a money formatting hook.
 - [ ] **Subscription lifecycle.** Cancel, cancel now, resume and change plan, with predicates and query scopes.
 - [ ] **Receipts.** Numbering, HTML and PDF, a link for the payer, a receipt notification.

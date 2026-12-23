@@ -22,6 +22,11 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Breaking and behaviour changes
 
+- **The tables are renamed from `billing_*` to `tally_*`**, so they cannot clash with an app's own billing tables. Migration `2026_12_23_000001` renames them with their indexes and foreign keys, and keeps every row. A new install creates `tally_*` directly. To upgrade:
+  1. Update any code, test, report or raw query of yours that names one of these tables: `billing_gateway_instances`, `billing_calendars`, `billing_calendar_periods`, `billing_plans`, `billing_plan_prices`, `billing_subscriptions`, `billing_coverage_periods`, `billing_payments`, `billing_payment_allocations`. Code that uses the package's models needs no change. The config file, routes, abilities and commands keep their names.
+  2. If you published the migrations, publish them again: `php artisan vendor:publish --tag=billing-migrations --force`. This overwrites your copies, so carry over any change you made to them.
+  3. Back up the database. Deploy the code and run `php artisan migrate` in maintenance mode: the new code does not work with the old names. On MySQL each foreign key is rebuilt, which takes longer on large tables.
+  4. To go back, roll back this migration, then deploy the previous version.
 - **Removed the app-specific migration dry run.** `billing:kompass-dry-run`, `Migration\KompassInspector` and `docs/KOMPASS_MIGRATION.md` are gone. They read one app's legacy tables; that tool now lives in that app. The package ships no import.
 - **Events wait for the outermost commit.** Billing events fired inside a caller's database transaction are dispatched only after it commits, and never if it rolls back. With no transaction open they still fire at once.
 - **Reconciliation: `unverifiable` instead of `abandoned`.** A pending payment whose status check kept failing (outage, IP not whitelisted, an answer that does not name the payment) now ends `failed` with reason `unverifiable`, with the provider's message in its metadata. It may have been paid: the return page re-checks such payments for a day, like `declined` and `abandoned` ones, and a verified success (webhook or return page) still confirms them. The payments list filters by failure reason. Payments that were simply never paid still end `abandoned`.
@@ -56,6 +61,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Fixed
 
+- Rolling back `2026_11_11_000001` failed on MySQL ("needed in a foreign key constraint").
 - The pay page's per-reference rate limit no longer puts every payer of the site in one bucket (the pay page has no reference).
 - Payer search on PostgreSQL: no error for an all-digit term on a uuid key or a number beyond the key's range, case-insensitive matching, and `%`, `_` taken literally.
 - A tampered payer id is a form error on every database engine, not a server error on PostgreSQL.

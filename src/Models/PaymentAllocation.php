@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PaymentAllocation extends Model
 {
-    protected $table = 'billing_payment_allocations';
+    protected $table = 'tally_payment_allocations';
 
     protected $fillable = ['payment_id', 'coverage_period_id', 'amount'];
 
