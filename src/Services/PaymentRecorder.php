@@ -14,6 +14,7 @@ use Ivanange\Billing\Data\PaymentDraft;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Events\PaymentRecorded;
 use Ivanange\Billing\Exceptions\BillingException;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Gateways\Providers\OfflineProvider;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
@@ -120,19 +121,19 @@ class PaymentRecorder
         $gateway = $draft->gateway;
 
         if (! $gateway->is_active || $gateway->trashed()) {
-            throw BillingException::because('gateway_inactive');
+            throw GatewayNotOffered::because('gateway_inactive');
         }
 
         if (! $gateway->gateway() instanceof ManualConfirmation) {
-            throw BillingException::because('not_offline');
+            throw GatewayNotOffered::because('not_offline');
         }
 
         if (! $gateway->offersMethod($draft->method)) {
-            throw BillingException::because('method_not_offered');
+            throw GatewayNotOffered::because('method_not_offered');
         }
 
         if (! $gateway->supportsCurrency($draft->plan->currency)) {
-            throw BillingException::because('currency_not_supported', ['currency' => $draft->plan->currency]);
+            throw GatewayNotOffered::because('currency_not_supported', ['currency' => $draft->plan->currency]);
         }
 
         if ($draft->method === OfflineProvider::COMPLIMENTARY) {
@@ -172,6 +173,11 @@ class PaymentRecorder
     {
         if ($draft->amountPerBillable < 0) {
             throw BillingException::because('negative_amount');
+        }
+
+        // The total of a group is stored too.
+        if ($draft->amountPerBillable > intdiv(PHP_INT_MAX, count($draft->billables))) {
+            throw BillingException::because('amount_too_large');
         }
 
         $complimentary = $draft->method === OfflineProvider::COMPLIMENTARY;

@@ -23,6 +23,7 @@ use Ivanange\Billing\Events\StuckRefundResolved;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
+use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Gateways\Providers\NotchPayProvider;
 use Ivanange\Billing\Gateways\Providers\PaystackProvider;
 use Ivanange\Billing\Models\Payment;
@@ -216,7 +217,7 @@ class RefundSafetyTest extends TestCase
             && $context['payment_id'] === $payment->id
             && $context['gateway_instance_id'] === $payment->gateway_instance_id
             && $context['provider_refund_id'] === '3018284');
-        Exceptions::assertReported(BillingException::class);
+        Exceptions::assertReported(InvalidPaymentTransition::class);
         Event::assertNotDispatched(PaymentRefunded::class);
 
         // Staff then settle it as refunded.

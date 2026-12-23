@@ -14,6 +14,7 @@ use Ivanange\Billing\Data\StartedCharge;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
+use Ivanange\Billing\Exceptions\RefundNotSupported;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Support\Money;
@@ -156,7 +157,7 @@ abstract class OmnipayProvider implements ChargesOnce, PaymentProvider
         $gateway = $this->gateway($instance);
 
         if (! $gateway instanceof AbstractGateway || ! $gateway->supportsRefund()) {
-            throw BillingException::because('refund_not_supported');
+            throw RefundNotSupported::because('refund_not_supported');
         }
 
         $response = $this->send(fn (): RequestInterface => $gateway->refund(array_filter([
@@ -258,7 +259,7 @@ abstract class OmnipayProvider implements ChargesOnce, PaymentProvider
      */
     protected function minorOrNull(mixed $major, string $currency): ?int
     {
-        if (! is_numeric($major) || $major < 0 || ! Money::fits($major, $currency)) {
+        if (! is_numeric($major) || ! Money::fits($major, $currency)) {
             return null;
         }
 

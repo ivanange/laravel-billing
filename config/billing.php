@@ -56,6 +56,11 @@ return [
         'pay_middleware' => ['web'],
         /* Provider webhooks: no session, no CSRF; rate-limited per IP. */
         'webhook_middleware' => ['throttle:billing-webhooks'],
+        /*
+         * Turn a group off to register your own routes for it. Keep the same
+         * route names: a checkout is refused when a route it needs is missing.
+         */
+        'register' => ['admin' => true, 'pay' => true, 'webhooks' => true],
     ],
 
     'online' => [

@@ -90,6 +90,10 @@ return [
         'proof_required' => 'Laden Sie einen Zahlungsnachweis hoch.',
         'duplicate_reference' => 'Eine Zahlung mit der Referenz :reference wurde bereits erfasst.',
         'negative_amount' => 'Der Betrag darf nicht negativ sein.',
+        'amount_format' => 'Geben Sie den Betrag in Ziffern ein, mit Punkt vor den Nachkommastellen und ohne Tausendertrennzeichen, zum Beispiel 1250.50.',
+        'amount_decimals' => 'Beträge in :currency haben höchstens :decimals Nachkommastellen.',
+        'amount_too_large' => 'Dieser Betrag ist zu hoch.',
+        'route_missing' => 'Die Route „:route“ existiert nicht. Aktivieren Sie sie in billing.routes.register oder registrieren Sie eine eigene unter diesem Namen.',
         'complimentary_amount' => 'Kostenlose Abdeckung muss den Betrag 0 haben.',
         'amount_required' => 'Geben Sie den erhaltenen Betrag ein.',
     ],
@@ -267,7 +271,6 @@ return [
             'unit' => 'Einheit',
             'amount' => 'Preis',
             'amount_help' => 'Pro Abrechnungsobjekt.',
-            'amount_decimals' => 'Beträge in :currency haben höchstens :decimals Nachkommastellen.',
         ],
         'record' => [
             'action' => 'Zahlung erfassen',

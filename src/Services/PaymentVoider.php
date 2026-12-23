@@ -11,6 +11,7 @@ use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Events\PaymentVoided;
 use Ivanange\Billing\Exceptions\BillingException;
+use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
@@ -50,14 +51,14 @@ class PaymentVoider
             $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === PaymentStatus::Void) {
-                throw BillingException::because('already_void');
+                throw InvalidPaymentTransition::because('already_void');
             }
 
             // Pending online payments may still succeed at the provider (a void
             // would then swallow real money), failed ones have nothing to void,
             // and refunds own the Refunding/Refunded states.
             if (! in_array($locked->status, self::voidable(), true)) {
-                throw BillingException::because('not_voidable');
+                throw InvalidPaymentTransition::because('not_voidable');
             }
 
             $payment->setRawAttributes($locked->getAttributes(), true);

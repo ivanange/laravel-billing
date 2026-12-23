@@ -14,8 +14,8 @@ use Illuminate\Support\Carbon;
 use Ivanange\Billing\Contracts\CancelsInPerson;
 use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\PaymentProvider;
-use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Contracts\Refunds;
+use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\DeviceRequest;
 use Ivanange\Billing\Data\DeviceSession;
@@ -24,6 +24,7 @@ use Ivanange\Billing\Data\StartedInPersonCharge;
 use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
 use Ivanange\Billing\Exceptions\InvalidWebhook;
 use Ivanange\Billing\Gateways\PaymentMethod;
@@ -37,7 +38,7 @@ use Ivanange\Billing\Models\Payment;
  *
  * @see https://docs.stripe.com/terminal/payments/collect-card-payment
  */
-final readonly class StripeTerminalProvider implements CancelsInPerson, ChargesInPerson, PaymentProvider, ReceivesWebhooks, Refunds
+final readonly class StripeTerminalProvider implements CancelsInPerson, ChargesInPerson, PaymentProvider, Refunds, SignsWebhooks
 {
     public const string CARD_PRESENT = 'card_present';
 
@@ -102,7 +103,7 @@ final readonly class StripeTerminalProvider implements CancelsInPerson, ChargesI
     public function startInPerson(GatewayInstance $instance, InPersonIntent $intent): StartedInPersonCharge
     {
         if (in_array(strtoupper($intent->currency), self::REFUSED_CURRENCIES, true)) {
-            throw BillingException::because('currency_not_supported', ['currency' => strtoupper($intent->currency)]);
+            throw GatewayNotOffered::because('currency_not_supported', ['currency' => strtoupper($intent->currency)]);
         }
 
         $charge = $this->readCharge($this->send($instance, 'POST', 'payment_intents', array_filter([

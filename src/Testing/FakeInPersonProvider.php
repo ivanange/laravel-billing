@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
 use Ivanange\Billing\Contracts\CancelsInPerson;
 use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\PaymentProvider;
-use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Contracts\Refunds;
+use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Contracts\TestOnly;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\DeviceRequest;
@@ -27,7 +27,7 @@ use Ivanange\Billing\Models\Payment;
  * An in-person provider for tests. Register it with FakeTerminal::install(),
  * which also returns the terminal that decides what happens to each charge.
  */
-final readonly class FakeInPersonProvider implements CancelsInPerson, ChargesInPerson, PaymentProvider, ReceivesWebhooks, Refunds, TestOnly
+final readonly class FakeInPersonProvider implements CancelsInPerson, ChargesInPerson, PaymentProvider, Refunds, SignsWebhooks, TestOnly
 {
     public const string CARD_PRESENT = 'card_present';
 

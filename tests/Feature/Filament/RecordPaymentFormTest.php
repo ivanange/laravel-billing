@@ -596,6 +596,23 @@ class RecordPaymentFormTest extends FilamentTestCase
             ->assertHasFormErrors(['amount']);
     }
 
+    public function test_a_comma_is_a_decimal_sign_and_an_ambiguous_one_is_explained(): void
+    {
+        $member = $this->member();
+        $form = $this->form($this->monthlyPrice(), $this->gateway());
+
+        $page = Livewire::test(ListMembers::class)
+            ->callAction(TestAction::make('recordPayment')->table($member), [...$form, 'amount' => '1,250'])
+            ->assertHasFormErrors(['amount']);
+        $this->assertStringContainsString('with a point for decimals', (string) json_encode($page->errors()->all()));
+        $this->assertSame(0, Payment::query()->count());
+
+        Livewire::test(ListMembers::class)
+            ->callAction(TestAction::make('recordPayment')->table($member), [...$form, 'amount' => '12,50'])
+            ->assertHasNoFormErrors();
+        $this->assertSame(1250, Payment::query()->sole()->amount);
+    }
+
     /**
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>

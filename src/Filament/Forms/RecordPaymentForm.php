@@ -241,7 +241,7 @@ final class RecordPaymentForm
                 ->live()
                 ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                     $price = self::price($get('plan_id'), $state);
-                    $set('amount', $price === null ? null : Money::toMajor($price->amount, $price->plan->currency));
+                    $set('amount', $price === null ? null : Money::toDecimal($price->amount, $price->plan->currency));
                 }),
             CheckboxList::make('calendar_periods')
                 ->label(__('billing::billing.ui.record.calendar_periods'))
@@ -263,14 +263,14 @@ final class RecordPaymentForm
                 ->required(),
             TextInput::make('amount')
                 ->label($group ? __('billing::billing.ui.record.amount_each') : __('billing::billing.ui.record.amount'))
-                ->numeric()
-                ->minValue(0)
+                // Not numeric(): some browsers drop the comma of "12,50" from a number field, leaving 1250.
+                ->inputMode('decimal')
                 ->required()
                 ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                     $currency = (string) Plan::query()->find($get('plan_id'))?->currency;
 
-                    if (is_numeric($value) && $currency !== '' && ! Money::fits((string) $value, $currency)) {
-                        $fail(__('billing::billing.ui.price.amount_decimals', ['currency' => $currency, 'decimals' => Money::decimals($currency)]));
+                    if ($currency !== '' && ($error = Money::error($value, $currency)) !== null) {
+                        $fail($error);
                     }
                 })
                 ->suffix(fn (Get $get): ?string => Plan::query()->find($get('plan_id'))?->currency),

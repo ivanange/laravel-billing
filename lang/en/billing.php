@@ -90,6 +90,10 @@ return [
         'proof_required' => 'Upload a proof of payment.',
         'duplicate_reference' => 'A payment with reference :reference was already recorded.',
         'negative_amount' => 'The amount cannot be negative.',
+        'amount_format' => 'Write the amount in digits, with a point for decimals and nothing between thousands, for example 1250.50.',
+        'amount_decimals' => ':currency amounts take at most :decimals decimals.',
+        'amount_too_large' => 'This amount is too large.',
+        'route_missing' => 'The route “:route” does not exist. Turn it on in billing.routes.register, or register your own under that name.',
         'complimentary_amount' => 'Free cover must have an amount of 0.',
         'amount_required' => 'Enter the amount received.',
     ],
@@ -267,7 +271,6 @@ return [
             'unit' => 'Unit',
             'amount' => 'Price',
             'amount_help' => 'Per billable.',
-            'amount_decimals' => ':currency amounts take at most :decimals decimals.',
         ],
         'record' => [
             'action' => 'Record payment',

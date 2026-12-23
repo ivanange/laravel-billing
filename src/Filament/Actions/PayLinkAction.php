@@ -17,6 +17,7 @@ use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Services\PayLinks;
+use Ivanange\Billing\Support\Routes;
 use Livewire\Component;
 
 /**
@@ -57,7 +58,7 @@ class PayLinkAction extends Action
             ->color('gray')
             ->modalHeading(fn (): string => __('billing::billing.ui.pay_link.heading', ['name' => $this->resolveBillable()?->billingName()]))
             ->modalSubmitActionLabel(__('billing::billing.ui.pay_link.submit'))
-            ->visible(fn (): bool => Gate::allows('billing.record', $this->resolveBillable()))
+            ->visible(fn (): bool => Routes::exists(Routes::PAY) && Gate::allows('billing.record', $this->resolveBillable()))
             ->schema(fn (): array => $this->fields())
             ->action(fn (array $data, Component $livewire, Action $action) => $this->generate($data, $livewire, $action));
     }

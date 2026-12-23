@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Gateways\Providers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Contracts\NeedsRoutes;
 use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\PaymentIntent;
@@ -15,7 +16,9 @@ use Ivanange\Billing\Enums\ChargeStatus;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Exceptions\InvalidWebhook;
+use Ivanange\Billing\Exceptions\RefundNotSupported;
 use Ivanange\Billing\Gateways\Omnipay\Hubtel\Gateway;
 use Ivanange\Billing\Gateways\Omnipay\Hubtel\Message\StatusResponse;
 use Ivanange\Billing\Gateways\Omnipay\OmnipayProvider;
@@ -23,6 +26,7 @@ use Ivanange\Billing\Gateways\PaymentMethod;
 use Ivanange\Billing\Gateways\SettingField;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
+use Ivanange\Billing\Support\Routes;
 use Omnipay\Common\Message\ResponseInterface;
 
 /**
@@ -35,7 +39,7 @@ use Omnipay\Common\Message\ResponseInterface;
  *
  * @see https://developers.hubtel.com/docs/business/api_documentation/payment_apis/online_checkout
  */
-class HubtelProvider extends OmnipayProvider implements ReceivesWebhooks
+class HubtelProvider extends OmnipayProvider implements NeedsRoutes, ReceivesWebhooks
 {
     /** Hubtel's page offers mobile money (MTN, Telecel, AirtelTigo) and card. */
     public const CHECKOUT = 'hubtel_checkout';
@@ -70,6 +74,11 @@ class HubtelProvider extends OmnipayProvider implements ReceivesWebhooks
         return [new PaymentMethod(self::CHECKOUT, 'billing::billing.methods.hubtel_checkout')];
     }
 
+    public static function requiredRoutes(): array
+    {
+        return [Routes::WEBHOOKS];
+    }
+
     protected function gatewayClass(): string
     {
         return Gateway::class;
@@ -91,7 +100,7 @@ class HubtelProvider extends OmnipayProvider implements ReceivesWebhooks
     public function start(GatewayInstance $instance, PaymentIntent $intent): StartedCharge
     {
         if (strtoupper($intent->currency) !== 'GHS') {
-            throw BillingException::because('currency_not_supported', ['currency' => $intent->currency]);
+            throw GatewayNotOffered::because('currency_not_supported', ['currency' => $intent->currency]);
         }
 
         return parent::start($instance, $intent);
@@ -103,7 +112,7 @@ class HubtelProvider extends OmnipayProvider implements ReceivesWebhooks
         unset($parameters['metadata']);
 
         // Hubtel posts its callback here: this instance's webhook URL.
-        return $parameters + ['notifyUrl' => route('billing.webhooks', ['instance' => $instance->getKey()])];
+        return $parameters + ['notifyUrl' => route(Routes::WEBHOOKS, ['instance' => $instance->getKey()])];
     }
 
     protected function resultFromVerify(string $reference, ResponseInterface $response): ChargeResult
@@ -133,7 +142,7 @@ class HubtelProvider extends OmnipayProvider implements ReceivesWebhooks
 
     protected function resultFromRefund(Payment $payment, ResponseInterface $response): ChargeResult
     {
-        throw BillingException::because('refund_not_supported');
+        throw RefundNotSupported::because('refund_not_supported');
     }
 
     /**

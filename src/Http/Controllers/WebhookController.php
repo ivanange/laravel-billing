@@ -9,6 +9,10 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Ivanange\Billing\Contracts\ReceivesWebhooks;
+use Ivanange\Billing\Contracts\SignsWebhooks;
+use Ivanange\Billing\Data\ChargeResult;
+use Ivanange\Billing\Events\WebhookHandled;
+use Ivanange\Billing\Events\WebhookReceived;
 use Ivanange\Billing\Exceptions\InvalidWebhook;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
@@ -46,10 +50,20 @@ class WebhookController
             return response('', 401);
         }
 
-        if ($result === null) {
-            return response('', 200);
+        // Settle first: a failing listener must not hold up a payment.
+        $payment = $result === null ? null : $this->settle($gateway, $result, $settler);
+
+        WebhookReceived::dispatch($gateway, $this->payload($request), $provider instanceof SignsWebhooks);
+
+        if ($payment !== null) {
+            WebhookHandled::dispatch($gateway, $payment, $result);
         }
 
+        return response('', 200);
+    }
+
+    private function settle(GatewayInstance $gateway, ChargeResult $result, OnlinePaymentSettler $settler): ?Payment
+    {
         // Our own reference first; the provider's id (external_id, unique per
         // instance) only when no payment carries that reference.
         $scoped = Payment::query()->where('gateway_instance_id', $gateway->id);
@@ -59,11 +73,17 @@ class WebhookController
         if ($payment === null) {
             Log::info('billing: webhook for an unknown reference', ['gateway_instance_id' => $gateway->id]);
 
-            return response('', 200);
+            return null;
         }
 
-        $settler->settle($payment, $result);
+        return $settler->settle($payment, $result);
+    }
 
-        return response('', 200);
+    /** @return array<array-key, mixed> */
+    private function payload(Request $request): array
+    {
+        $json = json_decode($request->getContent(), true);
+
+        return is_array($json) ? $json : $request->request->all();
     }
 }

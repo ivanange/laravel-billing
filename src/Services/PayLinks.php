@@ -13,6 +13,7 @@ use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\PlanPrice;
+use Ivanange\Billing\Support\Routes;
 
 /**
  * Self-service pay links: a signed, expiring URL naming who is paid for
@@ -36,9 +37,11 @@ class PayLinks
             throw BillingException::because('calendar_price_offline_only');
         }
 
+        Routes::assertExist(Routes::PAY);
+
         $expiresAt ??= now()->addDays((int) config('billing.pay_links.expires_after_days', 7));
 
-        return URL::temporarySignedRoute('billing.pay.show', $expiresAt, [
+        return URL::temporarySignedRoute(Routes::PAY, $expiresAt, [
             'billable' => $billable->getMorphClass(),
             'id' => $billable->getKey(),
             'plan' => $plan->getKey(),

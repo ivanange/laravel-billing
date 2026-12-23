@@ -2,10 +2,10 @@
 
 ## 1. First pull request
 
-- [ ] 1.1 `WebhookReceived`, `WebhookHandled` and `SignsWebhooks`
-- [ ] 1.2 Route switches, and the checks for missing routes
-- [ ] 1.3 Named exceptions
-- [ ] 1.4 Exact amounts and the display hook
+- [x] 1.1 `WebhookReceived`, `WebhookHandled` and `SignsWebhooks`
+- [x] 1.2 Route switches, and the checks for missing routes
+- [x] 1.3 Named exceptions
+- [x] 1.4 Exact amounts and the display hook
 
 ## 2. Second pull request
 

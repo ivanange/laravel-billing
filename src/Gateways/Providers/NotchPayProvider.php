@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Gateways\Providers;
 
 use Illuminate\Http\Request;
-use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Contracts\Refunds;
+use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\PaymentIntent;
 use Ivanange\Billing\Enums\ChargeStatus;
@@ -31,7 +31,7 @@ use Omnipay\Common\Message\ResponseInterface;
  * @see https://developer.notchpay.co/api-reference/payments.md
  * @see https://developer.notchpay.co/get-started/webhooks/verify.md
  */
-class NotchPayProvider extends OmnipayProvider implements ReceivesWebhooks, Refunds
+class NotchPayProvider extends OmnipayProvider implements Refunds, SignsWebhooks
 {
     public const MTN = 'mtn_momo';
 

@@ -18,6 +18,8 @@ use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Exceptions\GatewayNotOffered;
+use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\Concerns\StartsCheckouts;
@@ -42,7 +44,7 @@ final class InPersonCheckout
     public function openDevice(GatewayInstance $gateway, DeviceRequest $request): DeviceSession
     {
         if (! $gateway->is_active || $gateway->trashed()) {
-            throw BillingException::because('gateway_inactive');
+            throw GatewayNotOffered::because('gateway_inactive');
         }
 
         $provider = $this->provider($gateway);
@@ -117,7 +119,7 @@ final class InPersonCheckout
             && in_array($payment->failureReason(), FailureReason::mayStillSucceed(), true);
 
         if ($payment->status !== PaymentStatus::Pending && ! $mayStillBeCharged) {
-            throw BillingException::because('not_cancellable');
+            throw InvalidPaymentTransition::because('not_cancellable');
         }
 
         try {
@@ -139,7 +141,7 @@ final class InPersonCheckout
     private function gatewayOf(Payment $payment): GatewayInstance
     {
         if (! $payment->isInPerson()) {
-            throw BillingException::because('not_in_person');
+            throw GatewayNotOffered::because('not_in_person');
         }
 
         return $payment->gatewayInstance;
@@ -150,7 +152,7 @@ final class InPersonCheckout
         $provider = $gateway->gateway();
 
         if (! $provider instanceof ChargesInPerson) {
-            throw BillingException::because('not_in_person');
+            throw GatewayNotOffered::because('not_in_person');
         }
 
         return $provider;

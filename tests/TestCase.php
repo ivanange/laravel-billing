@@ -23,6 +23,7 @@ use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Periods\DurationTerm;
 use Ivanange\Billing\Periods\Term;
 use Ivanange\Billing\Services\PaymentRecorder;
+use Ivanange\Billing\Support\Money;
 use Ivanange\Billing\Tests\Fixtures\Member;
 use Ivanange\Billing\Tests\Fixtures\User;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -105,6 +106,7 @@ abstract class TestCase extends Orchestra
     protected function tearDown(): void
     {
         CarbonImmutable::setTestNow();
+        Money::formatUsing(null);
 
         parent::tearDown();
     }
