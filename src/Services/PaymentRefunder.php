@@ -36,6 +36,10 @@ use Throwable;
  * person checks with the provider and calls resolveStuck(). Partial
  * refunds are not supported (they need a rule for which days to give
  * back).
+ *
+ * "refunding" protects nothing until it is committed, so refund() refuses
+ * to run inside a caller's transaction: a rollback, or a crash before the
+ * commit, would make the payment look paid again after the money went back.
  */
 class PaymentRefunder
 {
@@ -69,7 +73,17 @@ class PaymentRefunder
             throw BillingException::because('refund_not_supported');
         }
 
-        $this->transition($payment, PaymentStatus::Confirmed, PaymentStatus::Refunding, ['refund_started_at' => CarbonImmutable::now()]);
+        if ($this->insideTransaction()) {
+            throw BillingException::because('refund_inside_transaction');
+        }
+
+        // The last decision on an earlier refund says nothing about this one.
+        $this->transition($payment, PaymentStatus::Confirmed, PaymentStatus::Refunding, [
+            'refund_started_at' => CarbonImmutable::now(),
+            'refund_resolved_at' => null,
+            'refund_resolved_by' => null,
+            'refund_resolution' => null,
+        ]);
 
         try {
             $result = $provider->refund($instance, $payment);
@@ -127,13 +141,13 @@ class PaymentRefunder
             $this->transition($payment, PaymentStatus::Refunding, PaymentStatus::Confirmed, $resolution, byHand: true);
         }
 
-        Log::info('billing: stuck refund settled by hand', [
-            'payment_id' => $payment->getKey(),
-            'refunded' => $refunded,
-            'by' => $by?->getAuthIdentifier(),
-        ]);
-
         $this->afterCommit(function () use ($payment, $refunded, $by): void {
+            Log::info('billing: stuck refund settled by hand', [
+                'payment_id' => $payment->getKey(),
+                'refunded' => $refunded,
+                'by' => $by?->getAuthIdentifier(),
+            ]);
+
             event(new StuckRefundResolved($payment, $refunded, $by));
 
             if ($refunded) {
