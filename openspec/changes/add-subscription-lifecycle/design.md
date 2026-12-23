@@ -43,7 +43,7 @@ Once the newer subscription is cancelled too, the former plan can be paid or res
 
 The new subscription is active and stores `switched_from_id`. If the customer had that plan before, the cancelled row is reused and keeps its history. The old subscription is cancelled, or ended today if the change is immediate.
 
-By default the first period starts the day after the last reserved day, looking first at the new subscription, then back through the ones it came from until one has cover. Each subscription is visited once, so A → B → A cannot loop. The usual rule after a lapse still applies: a gap is not back-paid. A start date chosen by staff still wins.
+By default the first period starts the day after the last reserved day, on the new subscription or any of the ones it came from, whichever is later. After A → B → A the later cover may be on B, so stopping at the first one with cover would give a double day. Each subscription is visited once, so this cannot loop. The usual rule after a lapse still applies: a gap is not back-paid. A start date chosen by staff still wins.
 
 Refused:
 

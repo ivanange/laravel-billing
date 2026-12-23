@@ -18,9 +18,11 @@ use Ivanange\Billing\Gateways\ProviderRegistry;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
+use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\InPersonCheckout;
 use Ivanange\Billing\Services\PayLinks;
 use Ivanange\Billing\Services\PaymentRefunder;
+use Ivanange\Billing\Services\SubscriptionManager;
 use Ivanange\Billing\Testing\FakeInPersonProvider;
 use Ivanange\Billing\Testing\FakeTerminal;
 use Ivanange\Billing\Tests\Fixtures\NoCancelProvider;
@@ -100,6 +102,23 @@ class InPersonFlowTest extends TestCase
         $this->assertSame($started->externalId, $payment->external_id);
         $this->assertTrue($payment->isInPerson());
         $this->assertUnpaid($payment, PaymentStatus::Pending);
+    }
+
+    public function test_a_plan_the_customer_left_cannot_be_charged(): void
+    {
+        $request = $this->request();
+        config(['billing.gateways.one_active_per_provider' => false]);
+        $this->record(['billables' => [$request->billable], 'plan' => $request->plan]);
+        app(SubscriptionManager::class)->changePlan(Subscription::query()->sole(), $this->plan(['name' => 'Pro']));
+
+        try {
+            $this->checkout()->start($request, 'device-1');
+            $this->fail('charged for a plan the customer left');
+        } catch (BillingException $e) {
+            $this->assertStringContainsString('Use Change plan', $e->getMessage());
+        }
+
+        $this->assertSame(1, Payment::query()->count(), 'only the recorded one');
     }
 
     public function test_an_approved_card_confirms_the_payment(): void
