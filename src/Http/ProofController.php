@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Http;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Models\Payment;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -15,8 +16,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProofController
 {
-    public function __invoke(Payment $payment): StreamedResponse
+    public function __invoke(string $payment): StreamedResponse
     {
+        // Route binding would use the package's model, not the app's.
+        $class = Billing::model('payment');
+        $payment = (new $class)->resolveRouteBinding($payment);
+        abort_unless($payment instanceof Payment, 404);
+
         Gate::authorize('billing.view', $payment);
 
         $disk = Storage::disk((string) config('billing.proofs.disk', 'local'));

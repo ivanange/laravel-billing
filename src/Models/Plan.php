@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Services\CoverageLedger;
 
 /**
@@ -54,7 +55,7 @@ class Plan extends Model
      */
     public function prices(): HasMany
     {
-        return $this->hasMany(PlanPrice::class)->orderBy('sort');
+        return $this->hasMany(Billing::model('plan_price'), 'plan_id')->orderBy('sort');
     }
 
     /**
@@ -62,7 +63,7 @@ class Plan extends Model
      */
     public function subscriptions(): HasMany
     {
-        return $this->hasMany(Subscription::class);
+        return $this->hasMany(Billing::model('subscription'), 'plan_id');
     }
 
     public function accepts(Model $billable): bool

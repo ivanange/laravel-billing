@@ -259,6 +259,11 @@ abstract class OmnipayProvider implements ChargesOnce, PaymentProvider
      */
     protected function minorOrNull(mixed $major, string $currency): ?int
     {
+        // Money refuses "12.000" because a person may mean twelve thousand. A provider means 12.
+        if (is_string($major)) {
+            $major = (string) preg_replace('/^(\d+)\.0+$/D', '$1', trim($major));
+        }
+
         if (! is_numeric($major) || ! Money::fits($major, $currency)) {
             return null;
         }

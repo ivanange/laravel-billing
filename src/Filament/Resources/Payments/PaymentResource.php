@@ -17,6 +17,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
@@ -39,13 +40,16 @@ class PaymentResource extends Resource
 {
     use GatedResource;
 
-    protected static ?string $model = Payment::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
     protected static ?int $navigationSort = 10;
 
     protected static ?string $slug = 'billing/payments';
+
+    public static function getModel(): string
+    {
+        return Billing::model('payment');
+    }
 
     protected static function ability(): string
     {
@@ -100,7 +104,7 @@ class PaymentResource extends Resource
      */
     private static function needingAttention(): array
     {
-        $counts = Payment::query()
+        $counts = Billing::query('payment')
             ->whereIn('status', [PaymentStatus::Recorded->value, PaymentStatus::Refunding->value])
             ->toBase()
             ->selectRaw('status, count(*) as aggregate')

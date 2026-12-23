@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Ivanange\Billing\Billing;
 
 /**
  * Named fixed periods, e.g. school terms or farming seasons.
@@ -21,6 +22,6 @@ class BillingCalendar extends Model
      */
     public function periods(): HasMany
     {
-        return $this->hasMany(CalendarPeriod::class, 'calendar_id')->orderBy('starts_on');
+        return $this->hasMany(Billing::model('calendar_period'), 'calendar_id')->orderBy('starts_on');
     }
 }

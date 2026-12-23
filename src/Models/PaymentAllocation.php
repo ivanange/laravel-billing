@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Ivanange\Billing\Billing;
 
 /**
  * The share of a payment that pays for one coverage period. One payment can
@@ -27,7 +28,7 @@ class PaymentAllocation extends Model
      */
     public function payment(): BelongsTo
     {
-        return $this->belongsTo(Payment::class);
+        return $this->belongsTo(Billing::model('payment'), 'payment_id');
     }
 
     /**
@@ -35,6 +36,6 @@ class PaymentAllocation extends Model
      */
     public function coveragePeriod(): BelongsTo
     {
-        return $this->belongsTo(CoveragePeriod::class);
+        return $this->belongsTo(Billing::model('coverage_period'), 'coverage_period_id');
     }
 }

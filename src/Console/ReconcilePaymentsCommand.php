@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Console;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Enums\ChargeStatus;
@@ -39,7 +40,7 @@ class ReconcilePaymentsCommand extends Command
         $abandonBefore = $now->subMinutes((int) config('billing.online.abandon_after_minutes', 1440));
         $counts = ['confirmed' => 0, 'failed' => 0, 'pending' => 0, 'errors' => 0];
 
-        Payment::query()
+        Billing::query('payment')
             ->where('status', PaymentStatus::Pending->value)
             ->where('created_at', '<=', $verifyBefore)
             ->with('gatewayInstance')

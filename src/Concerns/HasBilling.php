@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Plan;
@@ -26,7 +27,7 @@ trait HasBilling
      */
     public function subscriptions(): MorphMany
     {
-        return $this->morphMany(Subscription::class, 'billable');
+        return $this->morphMany(Billing::model('subscription'), 'billable');
     }
 
     /**
@@ -34,7 +35,7 @@ trait HasBilling
      */
     public function coveragePeriods(): MorphMany
     {
-        return $this->morphMany(CoveragePeriod::class, 'billable');
+        return $this->morphMany(Billing::model('coverage_period'), 'billable');
     }
 
     public function isCovered(?DateTimeInterface $on = null, ?Plan $plan = null): bool
@@ -53,7 +54,7 @@ trait HasBilling
         $query = $this->coveragePeriods()->getQuery()->where('status', PeriodStatus::Paid->value);
 
         if ($plan !== null) {
-            $query->whereIn('subscription_id', Subscription::query()->select('id')->where('plan_id', $plan->getKey()));
+            $query->whereIn('subscription_id', Billing::query('subscription')->select('id')->where('plan_id', $plan->getKey()));
         }
 
         $last = $query->max('ends_on');
@@ -101,7 +102,7 @@ trait HasBilling
             ->where('grace_ends_on', '>=', $day);
 
         if ($plan !== null) {
-            $periods->whereIn('subscription_id', Subscription::query()->select('id')->where('plan_id', $plan->getKey()));
+            $periods->whereIn('subscription_id', Billing::query('subscription')->select('id')->where('plan_id', $plan->getKey()));
         }
     }
 }

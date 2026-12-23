@@ -18,6 +18,22 @@ return [
         // Ivanange\Billing\Gateways\Providers\StripeTerminalProvider::class, // in person, test mode only
     ],
 
+    /*
+     * Use your own model classes. Each must extend the package's model.
+     * Null keeps the package's own.
+     */
+    'models' => [
+        'subscription' => null,
+        'payment' => null,
+        'plan' => null,
+        'plan_price' => null,
+        'coverage_period' => null,
+        'payment_allocation' => null,
+        'gateway_instance' => null,
+        'calendar' => null,
+        'calendar_period' => null,
+    ],
+
     'gateways' => [
         /*
         | Several instances of one provider can exist (e.g. two Paystack

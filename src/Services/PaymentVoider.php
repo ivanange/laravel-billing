@@ -7,12 +7,12 @@ namespace Ivanange\Billing\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\ConnectionInterface;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Events\PaymentVoided;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
-use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
@@ -48,7 +48,7 @@ class PaymentVoider
 
         $this->db->transaction(function () use (&$payment, $reason, $by): void {
             // Locked so a concurrent confirm can't overwrite the void (or vice versa).
-            $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+            $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === PaymentStatus::Void) {
                 throw InvalidPaymentTransition::because('already_void');
@@ -70,9 +70,9 @@ class PaymentVoider
             ])->save();
 
             $periods = $payment->coveragePeriods()->get();
-            CoveragePeriod::query()->whereKey($periods->modelKeys())->update(['status' => PeriodStatus::Void->value]);
+            Billing::query('coverage_period')->whereKey($periods->modelKeys())->update(['status' => PeriodStatus::Void->value]);
 
-            Subscription::query()
+            Billing::query('subscription')
                 ->whereKey($periods->pluck('subscription_id')->unique()->all())
                 ->get()
                 ->each(fn (Subscription $subscription) => $this->ledger->refresh($subscription));

@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Periods;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Models\CalendarPeriod;
 
 /**
@@ -43,7 +44,7 @@ final readonly class CalendarTerm implements Term
      */
     public static function fromIds(array $ids): self
     {
-        return new self(CalendarPeriod::query()->whereKey($ids)->get());
+        return new self(Billing::query('calendar_period')->whereKey($ids)->get());
     }
 
     public function spans(CarbonImmutable $defaultStart): array

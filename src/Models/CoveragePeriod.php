@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PeriodStatus;
 
 /**
@@ -49,7 +50,7 @@ class CoveragePeriod extends Model
      */
     public function subscription(): BelongsTo
     {
-        return $this->belongsTo(Subscription::class);
+        return $this->belongsTo(Billing::model('subscription'), 'subscription_id');
     }
 
     /**
@@ -65,7 +66,7 @@ class CoveragePeriod extends Model
      */
     public function allocations(): HasMany
     {
-        return $this->hasMany(PaymentAllocation::class);
+        return $this->hasMany(Billing::model('payment_allocation'), 'coverage_period_id');
     }
 
     /**
@@ -73,6 +74,6 @@ class CoveragePeriod extends Model
      */
     public function payments(): BelongsToMany
     {
-        return $this->belongsToMany(Payment::class, 'tally_payment_allocations')->withPivot('amount')->withTimestamps();
+        return $this->belongsToMany(Billing::model('payment'), 'tally_payment_allocations', 'coverage_period_id', 'payment_id')->withPivot('amount')->withTimestamps();
     }
 }

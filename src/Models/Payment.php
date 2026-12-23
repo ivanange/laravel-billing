@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Support\BillableName;
@@ -82,7 +83,7 @@ class Payment extends Model
      */
     public function gatewayInstance(): BelongsTo
     {
-        return $this->belongsTo(GatewayInstance::class)->withTrashed();
+        return $this->belongsTo(Billing::model('gateway_instance'), 'gateway_instance_id')->withTrashed();
     }
 
     /**
@@ -90,7 +91,7 @@ class Payment extends Model
      */
     public function allocations(): HasMany
     {
-        return $this->hasMany(PaymentAllocation::class);
+        return $this->hasMany(Billing::model('payment_allocation'), 'payment_id');
     }
 
     /**
@@ -98,7 +99,7 @@ class Payment extends Model
      */
     public function coveragePeriods(): BelongsToMany
     {
-        return $this->belongsToMany(CoveragePeriod::class, 'tally_payment_allocations')->withPivot('amount')->withTimestamps();
+        return $this->belongsToMany(Billing::model('coverage_period'), 'tally_payment_allocations', 'payment_id', 'coverage_period_id')->withPivot('amount')->withTimestamps();
     }
 
     /**

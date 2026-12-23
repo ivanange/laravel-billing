@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Refunds;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Enums\PaymentStatus;
@@ -20,7 +21,6 @@ use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\GatewayOutcomeUnknown;
 use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Exceptions\RefundNotSupported;
-use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
@@ -207,7 +207,7 @@ class PaymentRefunder
 
         try {
             $this->db->transaction(function () use ($payment, $accepted): void {
-                $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+                $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
                 $locked->forceFill(['meta' => array_merge((array) $locked->meta, ['refund_accepted' => $accepted])]);
 
                 if ($locked->status === PaymentStatus::Confirmed) {
@@ -253,8 +253,8 @@ class PaymentRefunder
             ])->save();
 
             $periods = $locked->coveragePeriods()->get();
-            CoveragePeriod::query()->whereKey($periods->modelKeys())->update(['status' => PeriodStatus::Void->value]);
-            Subscription::query()
+            Billing::query('coverage_period')->whereKey($periods->modelKeys())->update(['status' => PeriodStatus::Void->value]);
+            Billing::query('subscription')
                 ->whereKey($periods->pluck('subscription_id')->unique()->all())
                 ->get()
                 ->each(fn (Subscription $subscription) => $this->ledger->refresh($subscription));
@@ -271,7 +271,7 @@ class PaymentRefunder
      */
     private function lock(Payment $payment, PaymentStatus $from, bool $byHand): Payment
     {
-        $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+        $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
         if ($locked->status !== $from) {
             throw InvalidPaymentTransition::because($byHand ? 'not_refunding' : 'not_refundable');

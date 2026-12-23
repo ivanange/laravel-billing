@@ -22,6 +22,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Contracts\ManualConfirmation;
 use Ivanange\Billing\Data\PaymentDraft;
@@ -117,8 +118,8 @@ final class RecordPaymentForm
      */
     public static function draft(array $data, array $billables): PaymentDraft
     {
-        $plan = Plan::query()->findOrFail($data['plan_id'] ?? null);
-        $gateway = GatewayInstance::query()->findOrFail($data['gateway_instance_id'] ?? null);
+        $plan = Billing::query('plan')->findOrFail($data['plan_id'] ?? null);
+        $gateway = Billing::query('gateway_instance')->findOrFail($data['gateway_instance_id'] ?? null);
 
         return new PaymentDraft(
             billables: $billables,
@@ -161,7 +162,7 @@ final class RecordPaymentForm
     private static function persisted(?Payment $payment): bool
     {
         return $payment !== null
-            && (bool) rescue(fn (): bool => Payment::query()->whereKey($payment->getKey())->exists(), true, report: false);
+            && (bool) rescue(fn (): bool => Billing::query('payment')->whereKey($payment->getKey())->exists(), true, report: false);
     }
 
     /**
@@ -221,7 +222,7 @@ final class RecordPaymentForm
      */
     private static function whatFields(?Model $billable, bool $group): array
     {
-        $plans = Plan::query()->active()->when($billable, fn ($q) => $q->for($billable))->pluck('name', 'id')->all();
+        $plans = Billing::query('plan')->active()->when($billable, fn ($q) => $q->for($billable))->pluck('name', 'id')->all();
 
         return [
             Select::make('plan_id')
@@ -267,13 +268,13 @@ final class RecordPaymentForm
                 ->inputMode('decimal')
                 ->required()
                 ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
-                    $currency = (string) Plan::query()->find($get('plan_id'))?->currency;
+                    $currency = (string) Billing::query('plan')->find($get('plan_id'))?->currency;
 
                     if ($currency !== '' && ($error = Money::error($value, $currency)) !== null) {
                         $fail($error);
                     }
                 })
-                ->suffix(fn (Get $get): ?string => Plan::query()->find($get('plan_id'))?->currency),
+                ->suffix(fn (Get $get): ?string => Billing::query('plan')->find($get('plan_id'))?->currency),
         ];
     }
 
@@ -283,14 +284,14 @@ final class RecordPaymentForm
     private static function howFields(): array
     {
         $catalog = app(GatewayCatalog::class);
-        $instance = fn (Get $get): ?GatewayInstance => GatewayInstance::query()->active()->find($get('gateway_instance_id'));
+        $instance = fn (Get $get): ?GatewayInstance => Billing::query('gateway_instance')->active()->find($get('gateway_instance_id'));
         $needs = fn (string $setting) => fn (Get $get): bool => (bool) $instance($get)?->setting($setting)
             && $get('method') !== OfflineProvider::COMPLIMENTARY;
 
         return [
             Select::make('gateway_instance_id')
                 ->label(__('billing::billing.ui.record.gateway'))
-                ->options(fn (Get $get): array => $catalog->instanceOptions(Plan::query()->find($get('plan_id'))?->currency, ManualConfirmation::class))
+                ->options(fn (Get $get): array => $catalog->instanceOptions(Billing::query('plan')->find($get('plan_id'))?->currency, ManualConfirmation::class))
                 ->required()
                 ->live()
                 ->afterStateUpdated(fn (Set $set) => $set('method', null)),
@@ -324,7 +325,7 @@ final class RecordPaymentForm
      */
     private static function priceOptions(mixed $planId): array
     {
-        $plan = Plan::query()->with('prices')->find($planId);
+        $plan = Billing::query('plan')->with('prices')->find($planId);
 
         if ($plan === null) {
             return [];
@@ -343,7 +344,7 @@ final class RecordPaymentForm
             return null;
         }
 
-        return PlanPrice::query()->with('plan')->where('plan_id', $planId)->find($priceId);
+        return Billing::query('plan_price')->with('plan')->where('plan_id', $planId)->find($priceId);
     }
 
     /**
@@ -355,7 +356,7 @@ final class RecordPaymentForm
             return [];
         }
 
-        return CalendarPeriod::query()
+        return Billing::query('calendar_period')
             ->where('calendar_id', $price->calendar_id)
             ->where('ends_on', '>=', CarbonImmutable::today()->subYear())
             ->orderBy('starts_on')
@@ -370,7 +371,7 @@ final class RecordPaymentForm
             return __('billing::billing.ui.record.starts_on_group_help');
         }
 
-        $until = $billable->paidUntil(Plan::query()->find($planId));
+        $until = $billable->paidUntil(Billing::query('plan')->find($planId));
 
         return $until === null
             ? __('billing::billing.ui.record.starts_on_new_help')

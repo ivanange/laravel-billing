@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\Plan;
@@ -67,7 +68,7 @@ class PayLinks
 
         /** @var (Model&Billable)|null $billable */
         $billable = $class::query()->find($id);
-        $plan = Plan::query()->active()->find($request->query('plan'));
+        $plan = Billing::query('plan')->active()->find($request->query('plan'));
         $price = $plan?->prices()->whereKey($request->query('price'))->first();
 
         abort_if($billable === null || $plan === null || $price === null, 404);

@@ -15,6 +15,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Filament\Concerns\GatedResource;
 use Ivanange\Billing\Models\Subscription;
@@ -27,13 +28,16 @@ class SubscriptionResource extends Resource
 {
     use GatedResource;
 
-    protected static ?string $model = Subscription::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?int $navigationSort = 20;
 
     protected static ?string $slug = 'billing/subscriptions';
+
+    public static function getModel(): string
+    {
+        return Billing::model('subscription');
+    }
 
     protected static function ability(): string
     {

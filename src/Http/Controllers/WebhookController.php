@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\ReceivesWebhooks;
 use Ivanange\Billing\Contracts\SignsWebhooks;
 use Ivanange\Billing\Data\ChargeResult;
@@ -31,7 +32,7 @@ class WebhookController
 {
     public function __invoke(Request $request, int $instance, OnlinePaymentSettler $settler): Response
     {
-        $gateway = GatewayInstance::query()->withTrashed()->find($instance);
+        $gateway = Billing::query('gateway_instance')->withTrashed()->find($instance);
         abort_if($gateway === null, 404);
 
         try {
@@ -66,7 +67,7 @@ class WebhookController
     {
         // Our own reference first; the provider's id (external_id, unique per
         // instance) only when no payment carries that reference.
-        $scoped = Payment::query()->where('gateway_instance_id', $gateway->id);
+        $scoped = Billing::query('payment')->where('gateway_instance_id', $gateway->id);
         $payment = (clone $scoped)->where('reference', $result->reference)->first()
             ?? (clone $scoped)->where('external_id', $result->reference)->first();
 

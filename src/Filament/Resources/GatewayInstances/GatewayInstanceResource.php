@@ -27,6 +27,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Filament\Concerns\GatedResource;
 use Ivanange\Billing\Filament\Forms\ProviderFields;
 use Ivanange\Billing\Gateways\GatewayActivation;
@@ -38,13 +39,16 @@ class GatewayInstanceResource extends Resource
 {
     use GatedResource;
 
-    protected static ?string $model = GatewayInstance::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
     protected static ?int $navigationSort = 50;
 
     protected static ?string $slug = 'billing/gateways';
+
+    public static function getModel(): string
+    {
+        return Billing::model('gateway_instance');
+    }
 
     protected static function ability(): string
     {

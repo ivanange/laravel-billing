@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Ivanange\Billing\Billing;
 
 /**
  * @property string $label
@@ -29,6 +30,6 @@ class CalendarPeriod extends Model
      */
     public function calendar(): BelongsTo
     {
-        return $this->belongsTo(BillingCalendar::class, 'calendar_id');
+        return $this->belongsTo(Billing::model('calendar'), 'calendar_id');
     }
 }

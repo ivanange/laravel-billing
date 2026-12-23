@@ -28,9 +28,10 @@ While the version is 0.x, a minor release may break existing apps; such changes 
   3. Back up the database. Deploy the code and run `php artisan migrate` in maintenance mode: the new code does not work with the old names. On MySQL each foreign key is rebuilt, which takes longer on large tables.
   4. To go back, roll back this migration, then deploy the previous version.
 - **Removed the app-specific migration dry run.** `billing:kompass-dry-run`, `Migration\KompassInspector` and `docs/KOMPASS_MIGRATION.md` are gone. They read one app's legacy tables; that tool now lives in that app. The package ships no import.
-- **Typed amounts are read exactly, or refused.** They no longer go through a float, so large amounts are not off by one. `12,50` is now read as 12.50. Exponents (`1e3`), a leading `+`, and three digits after a comma or, unless the currency has three decimals, after a point (`1,250`, `1.000`) are refused. The amount fields are now text fields with a decimal keyboard, because some browsers drop the comma from a number field. The translation `ui.price.amount_decimals` moved to `errors.amount_decimals`.
+- **Typed amounts are read exactly, or refused.** They no longer go through a float, so large amounts are not off by one. `12,50` is now read as 12.50. Exponents (`1e3`), a leading `+`, and three digits after a comma or, unless the currency has three decimals, after a point (`1,250`, `1.000`) are refused. The amount fields are now text fields with a decimal keyboard, because some browsers drop the comma from a number field. Amounts sent by a provider still accept any number of zeros after the point (`12.000` is 12). The translation `ui.price.amount_decimals` moved to `errors.amount_decimals`.
 - **Some errors have their own class** (see Added). They still extend `BillingException`, but a test that compares the exact class must be updated.
 - **`routes/web.php` is split** into `routes/admin.php`, `routes/pay.php` and `routes/webhooks.php`. Names and URLs are unchanged.
+- **`ProofController::__invoke()`** takes the payment's route key instead of a `Payment`, so it can load the app's own class.
 - **Events wait for the outermost commit.** Billing events fired inside a caller's database transaction are dispatched only after it commits, and never if it rolls back. With no transaction open they still fire at once.
 - **Reconciliation: `unverifiable` instead of `abandoned`.** A pending payment whose status check kept failing (outage, IP not whitelisted, an answer that does not name the payment) now ends `failed` with reason `unverifiable`, with the provider's message in its metadata. It may have been paid: the return page re-checks such payments for a day, like `declined` and `abandoned` ones, and a verified success (webhook or return page) still confirms them. The payments list filters by failure reason. Payments that were simply never paid still end `abandoned`.
 - **`OnlinePaymentSettler::abandon()`** takes an optional reason and details: `abandon(Payment $payment, FailureReason $reason = FailureReason::Abandoned, array $details = [])`. Subclasses overriding it must update their signature.
@@ -52,6 +53,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- `billing.models` replaces any of the nine models with an app's own class, which must extend the package's. `Billing::model()` and `Billing::query()` give the class in use.
 - `WebhookReceived` and `WebhookHandled` events, and the `SignsWebhooks` contract for drivers that check a signature.
 - `billing.routes.register` turns the admin, pay or webhook routes off. A checkout that needs a missing route is refused before a payment is created; drivers name theirs with the `NeedsRoutes` contract.
 - `OverlappingCoverage`, `InvalidPaymentTransition`, `RefundNotSupported` and `GatewayNotOffered`, which extend `BillingException`.

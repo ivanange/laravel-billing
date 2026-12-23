@@ -6,6 +6,7 @@ namespace Ivanange\Billing\Gateways;
 
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\ConnectionInterface;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Events\GatewayActivated;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\GatewayInstance;
@@ -33,7 +34,7 @@ class GatewayActivation
 
         $this->db->transaction(function () use ($instance): void {
             if ($this->config->get('billing.gateways.one_active_per_provider', true)) {
-                GatewayInstance::query()
+                Billing::query('gateway_instance')
                     ->where('provider', $instance->provider)
                     ->whereKeyNot($instance->getKey())
                     ->where('is_active', true)

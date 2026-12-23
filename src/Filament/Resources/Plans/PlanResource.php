@@ -22,24 +22,26 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\DurationUnit;
 use Ivanange\Billing\Filament\BillingPlugin;
 use Ivanange\Billing\Filament\Concerns\GatedResource;
-use Ivanange\Billing\Models\BillingCalendar;
-use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Support\Money;
 
 class PlanResource extends Resource
 {
     use GatedResource;
 
-    protected static ?string $model = Plan::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
     protected static ?int $navigationSort = 30;
 
     protected static ?string $slug = 'billing/plans';
+
+    public static function getModel(): string
+    {
+        return Billing::model('plan');
+    }
 
     protected static function ability(): string
     {
@@ -111,7 +113,7 @@ class PlanResource extends Resource
                 ->live()
                 ->dehydrated(false)
                 ->afterStateHydrated(fn (ToggleButtons $component, Get $get) => $component->state($get('calendar_id') ? 'calendar' : 'duration'))
-                ->visible(fn (): bool => BillingCalendar::query()->exists()),
+                ->visible(fn (): bool => Billing::query('calendar')->exists()),
             TextInput::make('duration_count')
                 ->label(__('billing::billing.ui.price.count'))
                 ->numeric()->integer()->minValue(1)->maxValue(120)->default(1)
@@ -125,7 +127,7 @@ class PlanResource extends Resource
                 ->visible(fn (Get $get): bool => $get('kind') !== 'calendar'),
             Select::make('calendar_id')
                 ->label(__('billing::billing.ui.price.calendar'))
-                ->options(fn (): array => BillingCalendar::query()->pluck('name', 'id')->all())
+                ->options(fn (): array => Billing::query('calendar')->pluck('name', 'id')->all())
                 ->required(fn (Get $get): bool => $get('kind') === 'calendar')
                 ->visible(fn (Get $get): bool => $get('kind') === 'calendar'),
             TextInput::make('amount')

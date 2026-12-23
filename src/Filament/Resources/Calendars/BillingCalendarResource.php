@@ -15,8 +15,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Filament\Concerns\GatedResource;
-use Ivanange\Billing\Models\BillingCalendar;
 
 /**
  * Fixed named periods (school terms, farming seasons) that prices can sell.
@@ -25,13 +25,16 @@ class BillingCalendarResource extends Resource
 {
     use GatedResource;
 
-    protected static ?string $model = BillingCalendar::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
     protected static ?int $navigationSort = 40;
 
     protected static ?string $slug = 'billing/calendars';
+
+    public static function getModel(): string
+    {
+        return Billing::model('calendar');
+    }
 
     protected static function ability(): string
     {

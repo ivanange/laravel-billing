@@ -11,6 +11,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Models\Payment;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -140,7 +141,7 @@ final class ProofUpload
         $valid = is_string($path)
             && preg_match('#^'.$directory.'/[0-9A-HJKMNP-TV-Z]{26}\.('.$extensions.')$#', $path) === 1
             && self::disk()->exists($path)
-            && ! Payment::query()->where('proof_path', $path)->exists();
+            && ! Billing::query('payment')->where('proof_path', $path)->exists();
 
         if (! $valid) {
             throw new InvalidArgumentException(__('billing::billing.ui.record.invalid_proof'));

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Data\ChargeResult;
 use Ivanange\Billing\Data\PaymentDraft;
@@ -54,7 +55,7 @@ class OnlinePaymentSettler
 
         /** @var array{0: Payment, 1: ?string, 2: list<Subscription>} $outcome */
         $outcome = $this->db->transaction(function () use ($payment, $result): array {
-            $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+            $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             return [$locked, ...$this->decide($locked, $result)];
         });
@@ -90,7 +91,7 @@ class OnlinePaymentSettler
     public function abandon(Payment $payment, FailureReason $reason = FailureReason::Abandoned, array $details = []): Payment
     {
         $failed = $this->db->transaction(function () use ($payment, $reason, $details): bool {
-            $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+            $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status !== PaymentStatus::Pending) {
                 return false;
             }
@@ -184,7 +185,7 @@ class OnlinePaymentSettler
         $class = Relation::getMorphedModel((string) ($checkout['billable_type'] ?? '')) ?? (string) ($checkout['billable_type'] ?? '');
 
         $billable = is_a($class, Model::class, true) ? $this->findBillable($class, $checkout['billable_id'] ?? null) : null;
-        $plan = Plan::query()->withTrashed()->find($checkout['plan_id'] ?? null);
+        $plan = Billing::query('plan')->withTrashed()->find($checkout['plan_id'] ?? null);
         $unit = DurationUnit::tryFrom((string) ($checkout['duration_unit'] ?? ''));
 
         if (! $billable instanceof Billable || $plan === null || $unit === null) {
