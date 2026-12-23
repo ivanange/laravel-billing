@@ -587,6 +587,15 @@ class RecordPaymentFormTest extends FilamentTestCase
         BillingPlugin::current()?->billables([Member::class => 'Members', Guardian::class => 'Guardians']);
     }
 
+    public function test_an_amount_with_too_many_decimals_is_a_form_error(): void
+    {
+        $member = $this->member();
+
+        Livewire::test(ListMembers::class)
+            ->callAction(TestAction::make('recordPayment')->table($member), [...$this->form($this->monthlyPrice(), $this->gateway()), 'amount' => '15.555'])
+            ->assertHasFormErrors(['amount']);
+    }
+
     /**
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>

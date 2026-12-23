@@ -250,6 +250,7 @@ return [
             'unit' => 'Unité',
             'amount' => 'Prix',
             'amount_help' => 'Par bénéficiaire.',
+            'amount_decimals' => 'Un montant en :currency accepte au plus :decimals décimales.',
         ],
         'record' => [
             'action' => 'Enregistrer un paiement',

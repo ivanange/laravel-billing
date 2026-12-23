@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Filament\Forms;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -265,6 +266,13 @@ final class RecordPaymentForm
                 ->numeric()
                 ->minValue(0)
                 ->required()
+                ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                    $currency = (string) Plan::query()->find($get('plan_id'))?->currency;
+
+                    if (is_numeric($value) && $currency !== '' && ! Money::fits((string) $value, $currency)) {
+                        $fail(__('billing::billing.ui.price.amount_decimals', ['currency' => $currency, 'decimals' => Money::decimals($currency)]));
+                    }
+                })
                 ->suffix(fn (Get $get): ?string => Plan::query()->find($get('plan_id'))?->currency),
         ];
     }
