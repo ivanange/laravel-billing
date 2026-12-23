@@ -70,7 +70,7 @@ class StuckRefundActionTest extends FilamentTestCase
 
         $stuck->refresh();
         $this->assertSame(PaymentStatus::Refunded, $stuck->status);
-        $this->assertSame(auth()->id(), (int) $stuck->refunded_by);
+        $this->assertSame((string) auth()->id(), (string) $stuck->refunded_by);
         $this->assertSame(PeriodStatus::Void, $stuck->coveragePeriods()->sole()->status);
         $this->assertFalse($member->isCovered());
         Event::assertDispatchedTimes(PaymentRefunded::class, 1);
@@ -191,7 +191,7 @@ class StuckRefundActionTest extends FilamentTestCase
             ->assertHasNoFormErrors();
 
         $stuck->refresh();
-        $this->assertSame(auth()->id(), (int) $stuck->refund_resolved_by);
+        $this->assertSame((string) auth()->id(), (string) $stuck->refund_resolved_by);
         $this->assertSame('not_refunded', $stuck->refund_resolution);
         $this->assertNotNull($stuck->refund_resolved_at);
         Livewire::test(ViewPayment::class, ['record' => $stuck->id])

@@ -266,7 +266,7 @@ class RefundSafetyTest extends TestCase
 
         foreach ([[$refunded, true, 'refunded'], [$notRefunded, false, 'not_refunded']] as [$payment, $decision, $stored]) {
             $payment->refresh();
-            $this->assertSame($staff->id, (int) $payment->refund_resolved_by);
+            $this->assertSame((string) $staff->id, (string) $payment->refund_resolved_by);
             $this->assertTrue(CarbonImmutable::now()->equalTo($payment->refund_resolved_at));
             $this->assertSame($stored, $payment->refund_resolution);
             Event::assertDispatched(StuckRefundResolved::class, fn (StuckRefundResolved $event): bool => $event->payment->is($payment)

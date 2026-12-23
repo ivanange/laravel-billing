@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Ivanange\Billing\Tests\Fixtures\Company;
 
 return new class extends Migration
 {
@@ -10,7 +11,7 @@ return new class extends Migration
     {
         Schema::create('guardians', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignId('company_id')->nullable();
+            Company::keyType() === 'int' ? $table->foreignId('company_id')->nullable() : $table->string('company_id', 36)->nullable();
             $table->string('name');
             $table->timestamps();
         });

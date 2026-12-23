@@ -34,6 +34,17 @@ return [
         'calendar_period' => null,
     ],
 
+    /*
+     | The type of your own keys: int, uuid or ulid. Set these BEFORE the first
+     | migration; changing them later changes no table.
+     */
+    'keys' => [
+        /* Your users: the columns naming who recorded, confirmed, voided or refunded a payment. */
+        'user' => 'int',
+        /* Everyone who is billed or pays: one type for all. Null follows Laravel's own default. */
+        'billable' => null,
+    ],
+
     'gateways' => [
         /*
         | Several instances of one provider can exist (e.g. two Paystack

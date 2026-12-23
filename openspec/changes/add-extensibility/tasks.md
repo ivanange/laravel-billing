@@ -16,9 +16,9 @@
 
 ## 3. Third pull request
 
-- [ ] 3.1 Key types in the migrations and pay links
-- [ ] 3.2 Full payment path with UUID and ULID keys on the three databases
+- [x] 3.1 Key types in the migrations and pay links
+- [x] 3.2 Full payment path with UUID and ULID keys on the three databases
 
 ## Every pull request
 
-- [ ] Changelog, README and `docs/DESIGN.md` updated with the code
+- [x] Changelog, README and `docs/DESIGN.md` updated with the code

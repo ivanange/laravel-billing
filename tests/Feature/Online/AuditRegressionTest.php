@@ -232,7 +232,7 @@ class AuditRegressionTest extends TestCase
         app(PaymentRefunder::class)->resolveStuck($notRefunded->refresh(), false, $staff);
 
         $this->assertSame(PaymentStatus::Refunded, $refunded->status);
-        $this->assertSame($staff->id, (int) $refunded->refunded_by);
+        $this->assertSame((string) $staff->id, (string) $refunded->refunded_by);
         $this->assertSame(PeriodStatus::Void, $refunded->coveragePeriods()->sole()->status);
         $this->assertSame(PaymentStatus::Confirmed, $notRefunded->status);
         $this->assertSame(PeriodStatus::Paid, $notRefunded->coveragePeriods()->sole()->status);

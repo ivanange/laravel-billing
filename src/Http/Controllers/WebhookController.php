@@ -18,6 +18,7 @@ use Ivanange\Billing\Exceptions\InvalidWebhook;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\OnlinePaymentSettler;
+use Ivanange\Billing\Support\ModelKey;
 
 /**
  * POST /billing/webhooks/{instance}: one URL per gateway instance, so the
@@ -30,9 +31,11 @@ use Ivanange\Billing\Services\OnlinePaymentSettler;
  */
 class WebhookController
 {
-    public function __invoke(Request $request, int $instance, OnlinePaymentSettler $settler): Response
+    public function __invoke(Request $request, string $instance, OnlinePaymentSettler $settler): Response
     {
-        $gateway = Billing::query('gateway_instance')->withTrashed()->find($instance);
+        $class = Billing::model('gateway_instance');
+        $key = ModelKey::parse(new $class, $instance);
+        $gateway = $key === null ? null : $class::query()->withTrashed()->find($key);
         abort_if($gateway === null, 404);
 
         try {

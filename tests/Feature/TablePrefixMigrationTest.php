@@ -29,6 +29,14 @@ class TablePrefixMigrationTest extends TestCase
 
     protected function defineDatabaseMigrations(): void {}
 
+    /** v0.2.0 only had integer keys. */
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+
+        $app['config']->set('billing.keys', null);
+    }
+
     protected function tearDown(): void
     {
         Schema::dropAllTables();
