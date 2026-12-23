@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Http\Controllers;
 
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Contracts\ChargesInPerson;
 use Ivanange\Billing\Contracts\ChargesOnce;
 use Ivanange\Billing\Data\CheckoutRequest;
@@ -19,9 +21,11 @@ use Ivanange\Billing\Gateways\GatewayCatalog;
 use Ivanange\Billing\Gateways\Omnipay\OmnipayProvider;
 use Ivanange\Billing\Gateways\PaymentMethod;
 use Ivanange\Billing\Models\GatewayInstance;
+use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Services\AmountChecker;
 use Ivanange\Billing\Services\OnlineCheckout;
 use Ivanange\Billing\Services\PayLinks;
+use Ivanange\Billing\Support\SubscriptionFamily;
 
 /**
  * The public pay page behind a signed pay link: pick an active gateway and
@@ -51,8 +55,8 @@ class PayLinkController
             'billable' => $billable,
             'plan' => $plan,
             'price' => $price,
-            'checking' => $checking = AmountChecker::isChecking($billable, $plan),
-            'options' => $checking ? [] : $this->options($plan->currency),
+            'notice' => $notice = $this->notice($billable, $plan),
+            'options' => $notice !== null ? [] : $this->options($plan->currency),
             'paidUntil' => $billable->paidUntil($plan),
             'action' => $request->fullUrl(),
         ]))->withHeaders(self::PRIVATE_HEADERS);
@@ -93,6 +97,16 @@ class PayLinkController
         }
 
         return redirect()->away($started->redirectUrl);
+    }
+
+    /** Why no payment can start from this link now; null when one can. */
+    private function notice(Model&Billable $billable, Plan $plan): ?string
+    {
+        return match (true) {
+            AmountChecker::isChecking($billable, $plan) => __('billing::billing.pay.result.amount_to_check'),
+            (bool) SubscriptionFamily::of($billable)->onPlan($plan)?->isFormerPlan() => __('billing::billing.errors.plan_changed'),
+            default => null,
+        };
     }
 
     /**

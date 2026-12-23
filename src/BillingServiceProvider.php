@@ -18,6 +18,9 @@ class BillingServiceProvider extends ServiceProvider
     /** Abilities the app may define itself; defaults come from billing.authorize_by_default. */
     public const ABILITIES = ['billing.view', 'billing.record', 'billing.confirm', 'billing.void', 'billing.manage'];
 
+    /** Cancel, resume and change plans. Follows billing.manage unless the app defines it. */
+    public const MANAGE_SUBSCRIPTIONS = 'billing.manage-subscriptions';
+
     /** Abilities that move money: denied unless the app defines them (or billing.authorize_refunds_by_default is true). */
     public const MONEY_ABILITIES = ['billing.refund'];
 
@@ -102,6 +105,12 @@ class BillingServiceProvider extends ServiceProvider
             if (! Gate::has($ability)) {
                 Gate::define($ability, fn ($user): bool => (bool) config('billing.authorize_by_default', true));
             }
+        }
+
+        // It can end cover a customer paid for, so an app that already limits
+        // "manage" gets the same limit here until it defines this one too.
+        if (! Gate::has(self::MANAGE_SUBSCRIPTIONS)) {
+            Gate::define(self::MANAGE_SUBSCRIPTIONS, fn ($user): bool => Gate::forUser($user)->allows('billing.manage'));
         }
 
         foreach (self::MONEY_ABILITIES as $ability) {

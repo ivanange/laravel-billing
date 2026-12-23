@@ -40,7 +40,7 @@ class OnlineCheckout
             throw BillingException::because('amount_being_checked');
         }
 
-        $payment = $this->createPending($request);
+        $payment = $this->createPending($request, 'plan_changed');
 
         try {
             $started = $provider->start($request->gateway, $this->intent($request, $payment));

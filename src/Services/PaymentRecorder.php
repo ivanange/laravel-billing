@@ -45,7 +45,7 @@ class PaymentRecorder
             $this->guardReference($draft);
             $payment = $this->createPayment($draft, $by);
 
-            $this->allocator->allocate($payment, $draft);
+            $this->allocator->allocate($payment, $draft, refuseFormerPlan: true);
 
             return [$payment, $confirmNow ? $this->confirmer->apply($payment, $by) : []];
         });

@@ -17,11 +17,15 @@ class CoverageLedger
 {
     public function refresh(Subscription $subscription): Subscription
     {
-        $last = $subscription->coveragePeriods()->getQuery()
+        // Locking read: a plain one could miss periods another request just committed.
+        $last = Billing::query('coverage_period')
+            ->where('subscription_id', $subscription->getKey())
             ->where('status', PeriodStatus::Paid->value)
-            ->max('ends_on');
+            ->orderByDesc('ends_on')
+            ->lockForUpdate()
+            ->first();
 
-        $subscription->forceFill(['paid_until' => $last === null ? null : CarbonImmutable::parse($last)])->save();
+        $subscription->forceFill(['paid_until' => $last?->ends_on])->save();
 
         return $subscription;
     }
@@ -35,6 +39,8 @@ class CoverageLedger
     {
         Billing::query('coverage_period')
             ->whereIn('subscription_id', Billing::query('subscription')->select('id')->where('plan_id', $plan->getKey()))
+            // Cover ended by "cancel now" stays ended.
+            ->whereNull('original_ends_on')
             ->chunkById(500, function ($periods) use ($plan): void {
                 foreach ($periods as $period) {
                     $period->forceFill(['grace_ends_on' => $this->graceEnd($plan, $period->ends_on)])->save();

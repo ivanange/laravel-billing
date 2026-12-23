@@ -18,6 +18,7 @@ use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\SubscriptionFamily;
 
 /**
  * Turns a recorded payment into cover. Business rules only; whether the
@@ -31,6 +32,7 @@ class PaymentConfirmer
         private readonly ConnectionInterface $db,
         private readonly Config $config,
         private readonly CoverageLedger $ledger,
+        private readonly SubscriptionManager $subscriptions,
     ) {}
 
     public function confirm(Payment $payment, ?Authenticatable $by): Payment
@@ -73,8 +75,15 @@ class PaymentConfirmer
 
         return Billing::query('subscription')
             ->whereKey($periods->pluck('subscription_id')->unique()->all())
+            ->orderBy('id')
             ->get()
-            ->map(fn (Subscription $subscription): Subscription => $this->ledger->refresh($subscription))
+            ->map(function (Subscription $subscription) use ($payment): Subscription {
+                $family = SubscriptionFamily::around($subscription, lock: true);
+                $current = $family->current($subscription);
+                $this->subscriptions->resumeForPayment($current, $family, CarbonImmutable::instance($payment->created_at ?? now()));
+
+                return $this->ledger->refresh($current);
+            })
             ->all();
     }
 
