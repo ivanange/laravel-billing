@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Ivanange\Billing\Billing;
 use Ivanange\Billing\Models\Payment;
+use Ivanange\Billing\Support\ModelKey;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -20,7 +21,10 @@ class ProofController
     {
         // Route binding would use the package's model, not the app's.
         $class = Billing::model('payment');
-        $payment = (new $class)->resolveRouteBinding($payment);
+        $model = new $class;
+        // An app may put another column in its URLs; only a key is checked here.
+        abort_if($model->getRouteKeyName() === $model->getKeyName() && ModelKey::parse($model, $payment) === null, 404);
+        $payment = $model->resolveRouteBinding($payment);
         abort_unless($payment instanceof Payment, 404);
 
         Gate::authorize('billing.view', $payment);

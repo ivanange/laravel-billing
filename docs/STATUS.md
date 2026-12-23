@@ -30,11 +30,11 @@ Main fixes:
 
 ### Verification
 
-Checked on 2026-12-23, with replaceable models.
+Checked on 2026-12-23, with key types.
 
 | Check | Result |
 |---|---|
-| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 372 tests: 367 pass, 5 skipped (live sandbox tests, no keys). The same with all nine models replaced |
+| PHPUnit on SQLite, MySQL 8.4 and PostgreSQL 17 | 391 tests: 386 pass, 5 skipped (live sandbox tests, no keys), with integer, UUID and ULID keys |
 | Pint, Larastan level 6 | Clean |
 | CI on GitHub | All jobs pass on `main` |
 | Live sandbox tests | Not run (no keys) |
@@ -64,10 +64,10 @@ Checked on 2026-12-23, with replaceable models.
 ## Phase 4
 
 - Plan: `DESIGN.md` §13. Steps 4a–4d (v0.3.0) are detailed; 4e–4j are outlines, to be planned when their turn comes.
-- Step 4a: webhook events, route switches, named exceptions, exact amounts and replaceable models are done. Key types (UUID, ULID) come next. An earlier partial attempt sits in a git stash on the author's machine; it was not used.
+- Step 4a: webhook events, route switches, named exceptions, exact amounts, replaceable models and key types (UUID, ULID) are done. An earlier partial attempt sits in a git stash on the author's machine; it was not used.
 - The table prefix is now `tally_` (decided 2026-12-23). Table names stay fixed, not configurable.
 
 ## Next steps, in order
 
 1. Run the Stripe sandbox test once a test key is available. In the same session, type `12,50` in both amount fields in a real browser, once set to French and once to German: both must store 12.50.
-2. Finish step 4a with key types.
+2. Step 4b, subscription lifecycle (`DESIGN.md` §13.3).

@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Ivanange\Billing\Support\KeyType;
 
 /**
  * refund_started_at: when the payment last entered "refunding", so a stuck
@@ -17,7 +18,7 @@ return new class extends Migration
         Schema::table($this->payments(), function (Blueprint $table) {
             $table->timestamp('refund_started_at')->nullable()->after('refunded_by');
             $table->timestamp('refund_resolved_at')->nullable()->after('refund_started_at');
-            $table->unsignedBigInteger('refund_resolved_by')->nullable()->after('refund_resolved_at');
+            KeyType::user($table, 'refund_resolved_by')->nullable()->after('refund_resolved_at');
             $table->string('refund_resolution', 16)->nullable()->after('refund_resolved_by');
         });
     }

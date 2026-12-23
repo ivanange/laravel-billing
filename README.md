@@ -19,6 +19,8 @@ composer require ivanange/laravel-billing
 php artisan migrate
 ```
 
+If your users or billables have UUID or ULID keys, set that before you migrate: see [UUID or ULID keys](#uuid-or-ulid-keys).
+
 ```php
 use Ivanange\Billing\Concerns\HasBilling;
 use Ivanange\Billing\Contracts\Billable;
@@ -213,6 +215,20 @@ The keys are `subscription`, `payment`, `plan`, `plan_price`, `coverage_period`,
 - Register policies and observers on your own class: Laravel looks them up by class name.
 - The package fills only its own columns. Give any column you add a default, or set it in a `creating` hook.
 - In your code, `Billing::query('payment')` and `Billing::model('payment')` give the class in use.
+
+### UUID or ULID keys
+
+If your users or billables do not have integer ids, publish the config and set their key types **before the first migration**. The setting is only read when the tables are created; changing it later changes no table.
+
+```php
+// config/billing.php
+'keys' => [
+    'user' => 'uuid',     // who recorded, confirmed, voided or refunded: int, uuid or ulid
+    'billable' => 'uuid', // everyone who is billed or pays; null follows Laravel's own default
+],
+```
+
+All billables and payers share one key type. The package's own tables keep integer ids.
 
 ## Tests
 

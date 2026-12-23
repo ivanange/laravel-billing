@@ -47,6 +47,10 @@ abstract class TestCase extends Orchestra
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('billing.providers', [OfflineProvider::class, PaystackProvider::class, NotchPayProvider::class, HubtelProvider::class]);
 
+        if (User::keyType() !== 'int') {
+            $app['config']->set('billing.keys', ['user' => User::keyType(), 'billable' => User::keyType()]);
+        }
+
         // BILLING_TEST_OWN_MODELS=1 runs the whole suite as an app with its own models.
         if (env('BILLING_TEST_OWN_MODELS')) {
             $app['config']->set('billing.models', ClubModels::ALL);

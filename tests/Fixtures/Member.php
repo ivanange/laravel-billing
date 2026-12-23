@@ -11,6 +11,7 @@ use Ivanange\Billing\Contracts\Billable;
 class Member extends Model implements Billable
 {
     use HasBilling;
+    use TestKeys;
 
     protected $table = 'members';
 

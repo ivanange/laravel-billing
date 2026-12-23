@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Ivanange\Billing\Support\KeyType;
 
 return new class extends Migration
 {
@@ -64,8 +65,8 @@ return new class extends Migration
         Schema::create('tally_subscriptions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('plan_id')->constrained('tally_plans')->restrictOnDelete();
-            $table->morphs('billable');
-            $table->nullableMorphs('payer');
+            KeyType::morphs($table, 'billable');
+            KeyType::morphs($table, 'payer', nullable: true);
             $table->foreignId('gateway_instance_id')->nullable()->constrained('tally_gateway_instances')->restrictOnDelete();
             $table->string('status', 16)->default('active');
             $table->date('paid_until')->nullable()->index();
@@ -78,7 +79,7 @@ return new class extends Migration
         Schema::create('tally_coverage_periods', function (Blueprint $table) {
             $table->id();
             $table->foreignId('subscription_id')->constrained('tally_subscriptions')->restrictOnDelete();
-            $table->morphs('billable');
+            KeyType::morphs($table, 'billable');
             $table->date('starts_on');
             $table->date('ends_on');
             $table->date('grace_ends_on');
@@ -93,7 +94,7 @@ return new class extends Migration
 
         Schema::create('tally_payments', function (Blueprint $table) {
             $table->id();
-            $table->nullableMorphs('payer');
+            KeyType::morphs($table, 'payer', nullable: true);
             $table->foreignId('gateway_instance_id')->constrained('tally_gateway_instances')->restrictOnDelete();
             $table->string('method', 64);
             $table->unsignedBigInteger('amount');
@@ -104,10 +105,10 @@ return new class extends Migration
             $table->string('external_id')->nullable()->index();
             $table->string('proof_path')->nullable();
             $table->text('notes')->nullable();
-            $table->unsignedBigInteger('recorded_by')->nullable();
-            $table->unsignedBigInteger('confirmed_by')->nullable();
+            KeyType::user($table, 'recorded_by')->nullable();
+            KeyType::user($table, 'confirmed_by')->nullable();
             $table->timestamp('confirmed_at')->nullable();
-            $table->unsignedBigInteger('voided_by')->nullable();
+            KeyType::user($table, 'voided_by')->nullable();
             $table->timestamp('voided_at')->nullable();
             $table->text('void_reason')->nullable();
             $table->json('meta')->nullable();
