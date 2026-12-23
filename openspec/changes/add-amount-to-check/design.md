@@ -6,19 +6,21 @@
 
 `amount` is always the money that counts. While a payment is to be checked it holds the expected amount, and the status keeps it out of any total of confirmed payments. On acceptance, `amount` becomes the amount received and `expected_amount` keeps the original. Refunds read `amount`, so they can never send back more than was received.
 
-What the provider reported is kept in `meta`. If it is readable, staff cannot change it. If not, they type what they see at the provider.
+What the provider reported is kept in `meta`. If it is readable, staff cannot change it. If not, they type the amount they see at the provider and confirm its currency.
 
 The customer gets the whole period they chose, whatever amount is accepted. Staff who do not want that close the payment instead.
 
 ### 2. Another currency cannot be accepted
 
-Cover and payment share the plan's currency, and there is no honest way to convert. Such a payment can only be closed: staff refund it at the provider, or record what they agreed with the customer as a separate payment.
+This holds whether the provider reported it or staff saw it there. Cover and payment share the plan's currency, and there is no honest way to convert. Such a payment can only be closed: staff refund it at the provider, or record what they agreed with the customer as a separate payment.
 
 ### 3. Only a trusted answer opens the status
 
 Trusted means a webhook whose signature was checked, or an answer to our own question to the provider.
 
 If an unsigned call says "paid" with a wrong amount, the webhook controller asks the provider itself and uses only that answer. If it cannot ask, nothing changes, and reconciliation asks later. Hubtel's driver already asks the provider on each callback, so this costs it one more request, only in this rare case.
+
+The existing webhook limit per address applies (120 a minute for each gateway by default). An unsigned call about a payment that is already to be checked, or settled, does not make us ask again.
 
 ### 4. Accepting is confirming
 

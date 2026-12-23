@@ -17,6 +17,10 @@ The system SHALL give a payment the status "Paid, amount to check", and no cover
 - **WHEN** an unsigned call says "paid" with a wrong amount
 - **THEN** only the provider's answer to our own question decides, and without one the payment does not change
 
+#### Scenario: Unsigned call about a known case
+- **WHEN** an unsigned call names a payment that is already to be checked, or settled
+- **THEN** the provider is not asked again
+
 #### Scenario: Repeated answer
 - **WHEN** the provider sends the same wrong amount again
 - **THEN** the event does not fire again
@@ -37,7 +41,7 @@ The system SHALL let staff who may confirm payments accept the amount received, 
 - **THEN** that person cannot accept it, and another person with the right can
 
 #### Scenario: Another currency
-- **WHEN** the provider reported another currency
+- **WHEN** the provider reported another currency, or staff say they see another one there
 - **THEN** the payment can be closed but not accepted
 
 #### Scenario: Refund after accepting
