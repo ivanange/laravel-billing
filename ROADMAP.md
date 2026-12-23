@@ -15,7 +15,7 @@ Branch `fix/phases-1-3-audit`. An audit of the released code against `docs/DESIG
 
 Before it is merged:
 
-- [x] Find out why the proof-upload tests fail on MySQL and PostgreSQL (they pass on SQLite): the tests build fake images, which needs PHP's GD extension. Without GD they fail on every database; with it they pass on all three. GD is now a dev requirement.
+- [x] Find out why the proof-upload tests fail on MySQL and PostgreSQL. Two causes, neither in the database: without PHP's GD extension they always fail (it is now a dev requirement), and two suites running at once in one checkout emptied each other's fake storage (each process now has its own).
 - [ ] Second review of the refund path and the record-payment form, which were both reworked after the first review.
 - [ ] Decide the open questions listed at the end of this file.
 
