@@ -32,6 +32,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - **Some errors have their own class** (see Added). They still extend `BillingException`, but a test that compares the exact class must be updated.
 - **`routes/web.php` is split** into `routes/admin.php`, `routes/pay.php` and `routes/webhooks.php`. Names and URLs are unchanged.
 - **`ProofController::__invoke()`** takes the payment's route key instead of a `Payment`, so it can load the app's own class.
+- **`WebhookController::__invoke()`** takes the instance's id as a string.
 - **Events wait for the outermost commit.** Billing events fired inside a caller's database transaction are dispatched only after it commits, and never if it rolls back. With no transaction open they still fire at once.
 - **Reconciliation: `unverifiable` instead of `abandoned`.** A pending payment whose status check kept failing (outage, IP not whitelisted, an answer that does not name the payment) now ends `failed` with reason `unverifiable`, with the provider's message in its metadata. It may have been paid: the return page re-checks such payments for a day, like `declined` and `abandoned` ones, and a verified success (webhook or return page) still confirms them. The payments list filters by failure reason. Payments that were simply never paid still end `abandoned`.
 - **`OnlinePaymentSettler::abandon()`** takes an optional reason and details: `abandon(Payment $payment, FailureReason $reason = FailureReason::Abandoned, array $details = [])`. Subclasses overriding it must update their signature.
@@ -53,6 +54,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- `billing.keys` sets the key type (`int`, `uuid` or `ulid`) of the user, billable and payer columns on a new install. With nothing configured the tables are the same as before. Existing installs: leave it alone.
 - `billing.models` replaces any of the nine models with an app's own class, which must extend the package's. `Billing::model()` and `Billing::query()` give the class in use.
 - `WebhookReceived` and `WebhookHandled` events, and the `SignsWebhooks` contract for drivers that check a signature.
 - `billing.routes.register` turns the admin, pay or webhook routes off. A checkout that needs a missing route is refused before a payment is created; drivers name theirs with the `NeedsRoutes` contract.
@@ -70,6 +72,8 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Fixed
 
+- A signed pay link whose id cannot be a key of that billable (text for an integer key, a number for a UUID) answers 404. On PostgreSQL it was a server error.
+- So does a proof address with a value that cannot be a payment key, and a webhook address with a number that is too large. Both could be a server error.
 - Rolling back `2026_11_11_000001` failed on MySQL ("needed in a foreign key constraint").
 - The pay page's per-reference rate limit no longer puts every payer of the site in one bucket (the pay page has no reference).
 - Payer search on PostgreSQL: no error for an all-digit term on a uuid key or a number beyond the key's range, case-insensitive matching, and `%`, `_` taken literally.

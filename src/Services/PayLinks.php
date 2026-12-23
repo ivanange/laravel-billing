@@ -14,6 +14,7 @@ use Ivanange\Billing\Contracts\Billable;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\PlanPrice;
+use Ivanange\Billing\Support\ModelKey;
 use Ivanange\Billing\Support\Routes;
 
 /**
@@ -65,6 +66,8 @@ class PayLinks
         $class = Relation::getMorphedModel($type) ?? $type;
 
         abort_unless(is_a($class, Model::class, true) && is_a($class, Billable::class, true), 404);
+
+        abort_if(ModelKey::parse(new $class, (string) $id) === null, 404);
 
         /** @var (Model&Billable)|null $billable */
         $billable = $class::query()->find($id);

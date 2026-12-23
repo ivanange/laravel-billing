@@ -30,17 +30,17 @@ use Ivanange\Billing\Support\Money;
  * @property CarbonImmutable $paid_on
  * @property string|null $reference
  * @property string|null $proof_path
- * @property int|null $recorded_by
- * @property int|null $confirmed_by
+ * @property int|string|null $recorded_by
+ * @property int|string|null $confirmed_by
  * @property Carbon|null $created_at
  * @property string|null $external_id
  * @property string|null $failure_reason
  * @property CarbonImmutable|null $failed_at
  * @property CarbonImmutable|null $refunded_at
- * @property int|null $refunded_by
+ * @property int|string|null $refunded_by
  * @property CarbonImmutable|null $refund_started_at
  * @property CarbonImmutable|null $refund_resolved_at
- * @property int|null $refund_resolved_by
+ * @property int|string|null $refund_resolved_by
  * @property 'refunded'|'not_refunded'|null $refund_resolution
  * @property array<string, mixed>|null $meta
  * @property GatewayInstance $gatewayInstance
