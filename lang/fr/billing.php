@@ -23,9 +23,10 @@ return [
         ],
     ],
 
-    'providers' => ['offline' => 'Hors ligne (espèces, virement, mobile money)', 'paystack' => 'Paystack (cartes, mobile money)', 'notchpay' => 'NotchPay (mobile money Cameroun)', 'hubtel' => 'Hubtel (mobile money Ghana, carte)'],
+    'providers' => ['offline' => 'Hors ligne (espèces, virement, mobile money)', 'paystack' => 'Paystack (cartes, mobile money)', 'notchpay' => 'NotchPay (mobile money Cameroun)', 'hubtel' => 'Hubtel (mobile money Ghana, carte)', 'stripe_terminal' => 'Stripe Terminal (en personne, mode test)'],
 
     'methods' => [
+        'card_present' => 'Carte en personne',
         'hubtel_checkout' => 'Mobile money ou carte (Hubtel)',
         'mtn_momo' => 'MTN Mobile Money',
         'orange_money' => 'Orange Money',
@@ -48,6 +49,8 @@ return [
 
     'errors' => [
         'gateway_misconfigured' => 'Cette passerelle de paiement est mal configurée. Vérifiez ses paramètres.',
+        'stripe_not_in_production' => 'Stripe en personne fonctionne uniquement en mode test et est désactivé en production.',
+        'stripe_test_key_only' => 'Cette passerelle accepte uniquement une clé de test Stripe (sk_test_… ou rk_test_…).',
         'not_offline' => 'Une passerelle en ligne ne peut pas servir à enregistrer un paiement à la main.',
         'not_online' => 'Cette passerelle n’accepte pas les paiements en ligne.',
         'not_in_person' => 'Cette passerelle n’accepte pas les paiements en personne.',
@@ -111,6 +114,15 @@ return [
         'api_key_help' => 'Dans Hubtel → Developers. Faites aussi autoriser l\'IP de ce serveur par Hubtel pour les vérifications de statut.',
         'merchant_account' => 'Numéro de compte marchand',
         'merchant_account_help' => 'Votre numéro de compte d\'encaissement Hubtel (POS Sales ID).',
+    ],
+
+    'stripe_terminal' => [
+        'secret_key' => 'Clé secrète de test',
+        'secret_key_help' => 'Depuis Stripe → Développeurs → Clés API, en mode test (sk_test_… ou rk_test_…). Les clés réelles sont refusées.',
+        'webhook_secret' => 'Clé secrète de signature du webhook',
+        'webhook_secret_help' => 'Depuis l\'endpoint de webhook dans Stripe (whsec_…). Vérifie les signatures des webhooks.',
+        'location' => 'Identifiant de l\'emplacement',
+        'location_help' => 'L\'emplacement Stripe Terminal de vos appareils (tml_…). L\'application peut aussi en donner un pour chaque appareil.',
     ],
 
     'pay' => [

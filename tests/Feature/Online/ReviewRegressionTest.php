@@ -141,6 +141,9 @@ class ReviewRegressionTest extends TestCase
 
         $this->assertSame('401 for [redacted] and [redacted] and [redacted]', $error->providerMessage);
         $this->assertNull($error->getPrevious());
+
+        $stripe = GatewayError::from('rk_test_abc, whsec_abc and pi_123_secret_456 for pi_123');
+        $this->assertSame('[redacted], [redacted] and [redacted] for pi_123', $stripe->providerMessage);
     }
 
     public function test_pay_pages_are_not_cached_and_send_no_referrer(): void

@@ -23,9 +23,10 @@ return [
         ],
     ],
 
-    'providers' => ['offline' => 'Offline (cash, transfer, mobile money)', 'paystack' => 'Paystack (cards, mobile money)', 'notchpay' => 'NotchPay (Cameroon mobile money)', 'hubtel' => 'Hubtel (Ghana mobile money, card)'],
+    'providers' => ['offline' => 'Offline (cash, transfer, mobile money)', 'paystack' => 'Paystack (cards, mobile money)', 'notchpay' => 'NotchPay (Cameroon mobile money)', 'hubtel' => 'Hubtel (Ghana mobile money, card)', 'stripe_terminal' => 'Stripe Terminal (in person, test mode)'],
 
     'methods' => [
+        'card_present' => 'Card in person',
         'hubtel_checkout' => 'Mobile money or card (Hubtel)',
         'mtn_momo' => 'MTN Mobile Money',
         'orange_money' => 'Orange Money',
@@ -48,6 +49,8 @@ return [
 
     'errors' => [
         'gateway_misconfigured' => 'This payment gateway is not set up correctly. Check its settings.',
+        'stripe_not_in_production' => 'Stripe in person works in test mode only and is switched off in production.',
+        'stripe_test_key_only' => 'This gateway accepts only a Stripe test key (sk_test_… or rk_test_…).',
         'not_offline' => 'Online gateways cannot be used to record a payment by hand.',
         'not_online' => 'This gateway does not take online payments.',
         'not_in_person' => 'This gateway does not take in-person payments.',
@@ -111,6 +114,15 @@ return [
         'api_key_help' => 'From Hubtel → Developers. Also whitelist this server\'s IP with Hubtel for status checks.',
         'merchant_account' => 'Merchant account number',
         'merchant_account_help' => 'Your Hubtel collection account number (POS Sales ID).',
+    ],
+
+    'stripe_terminal' => [
+        'secret_key' => 'Test secret key',
+        'secret_key_help' => 'From Stripe → Developers → API keys, in test mode (sk_test_… or rk_test_…). Live keys are refused.',
+        'webhook_secret' => 'Webhook signing secret',
+        'webhook_secret_help' => 'From the webhook endpoint in Stripe (whsec_…). Checks webhook signatures.',
+        'location' => 'Location ID',
+        'location_help' => 'The Stripe Terminal location of your devices (tml_…). The app can also give one for each device.',
     ],
 
     'pay' => [
