@@ -1,0 +1,14 @@
+# Tasks
+
+## 1. Driver
+
+- [ ] 1.1 Add `StripeTerminalProvider`: device, start, check, cancel, refund and webhooks
+- [ ] 1.2 Refuse live keys, live answers and live events
+- [ ] 1.3 Add its labels in English, French and German
+
+## 2. Tests and documentation
+
+- [ ] 2.1 Cover every scenario of the spec with faked HTTP
+- [ ] 2.2 Add a live sandbox test that is skipped without a test key
+- [ ] 2.3 Document the gateway in the README, ROADMAP and changelog
+- [ ] 2.4 Run the sandbox test with a real test key (needs the owner's Stripe account)
