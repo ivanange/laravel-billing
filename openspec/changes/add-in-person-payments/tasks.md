@@ -2,7 +2,7 @@
 
 ## 1. Contract
 
-- [ ] 1.1 Add the two capability interfaces and their data objects
+- [x] 1.1 Add the two capability interfaces and their data objects
 - [ ] 1.2 Tell in-person payments apart from online ones on the payment model
 
 ## 2. Flow
