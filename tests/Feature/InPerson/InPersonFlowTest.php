@@ -7,21 +7,27 @@ namespace Ivanange\Billing\Tests\Feature\InPerson;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use Ivanange\Billing\Data\CheckoutRequest;
+use Ivanange\Billing\Data\DeviceRequest;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Events\CoverageExtended;
 use Ivanange\Billing\Events\PaymentConfirmed;
+use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\GatewayError;
+use Ivanange\Billing\Gateways\ProviderRegistry;
 use Ivanange\Billing\Models\CoveragePeriod;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\InPersonCheckout;
+use Ivanange\Billing\Services\PayLinks;
 use Ivanange\Billing\Services\PaymentRefunder;
 use Ivanange\Billing\Testing\FakeInPersonProvider;
 use Ivanange\Billing\Testing\FakeTerminal;
+use Ivanange\Billing\Tests\Fixtures\NoCancelProvider;
 use Ivanange\Billing\Tests\Support\OnlineHelpers;
 use Ivanange\Billing\Tests\TestCase;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class InPersonFlowTest extends TestCase
 {
@@ -178,6 +184,130 @@ class InPersonFlowTest extends TestCase
         $this->checkout()->cancel($payment);
 
         $this->assertUnpaid($payment, PaymentStatus::Failed, FailureReason::Declined);
+    }
+
+    #[DataProvider('reasonsThatMayStillSucceed')]
+    public function test_a_payment_we_gave_up_on_can_still_be_closed(FailureReason $reason): void
+    {
+        $payment = $this->startPayment();
+        $payment->forceFill(['status' => PaymentStatus::Failed, 'failure_reason' => $reason->value])->save();
+
+        $this->checkout()->cancel($payment);
+
+        $this->assertUnpaid($payment, PaymentStatus::Failed, $reason);
+        $this->expectException(LogicException::class);
+        $this->terminal->approve($payment);
+    }
+
+    #[DataProvider('reasonsThatMayStillSucceed')]
+    public function test_cancelling_a_payment_we_gave_up_on_confirms_it_if_it_was_charged(FailureReason $reason): void
+    {
+        $payment = $this->startPayment();
+        $this->terminal->approve($payment);
+        $payment->forceFill(['status' => PaymentStatus::Failed, 'failure_reason' => $reason->value])->save();
+
+        $this->checkout()->cancel($payment);
+
+        $this->assertPaidOnce($payment);
+    }
+
+    /** @return iterable<string, array{FailureReason}> */
+    public static function reasonsThatMayStillSucceed(): iterable
+    {
+        foreach (FailureReason::mayStillSucceed() as $reason) {
+            yield $reason->value => [$reason];
+        }
+    }
+
+    public function test_a_finished_payment_cannot_be_cancelled(): void
+    {
+        $payment = $this->startPayment();
+        $this->checkout()->cancel($payment);
+
+        $this->expectExceptionMessage(__('billing::billing.errors.not_cancellable'));
+        $this->checkout()->cancel($payment->refresh());
+    }
+
+    #[DataProvider('callsToTheProvider')]
+    public function test_a_provider_that_does_not_answer_leaves_the_payment_pending(string $call): void
+    {
+        $payment = $this->startPayment();
+        $this->terminal->failToAnswer();
+
+        try {
+            $this->checkout()->{$call}($payment);
+            $this->fail("{$call}() should have failed.");
+        } catch (GatewayError) {
+            $this->assertUnpaid($payment, PaymentStatus::Pending);
+        }
+
+        $this->terminal->approve($payment);
+        $this->checkout()->{$call}($payment);
+
+        $this->assertPaidOnce($payment);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function callsToTheProvider(): iterable
+    {
+        yield 'refresh' => ['refresh'];
+        yield 'cancel' => ['cancel'];
+    }
+
+    public function test_a_provider_that_cannot_cancel_is_refused(): void
+    {
+        app(ProviderRegistry::class)->register(NoCancelProvider::class);
+        $this->desk = $this->gateway([
+            'name' => 'No cancel',
+            'provider' => NoCancelProvider::key(),
+            'enabled_methods' => [FakeInPersonProvider::CARD_PRESENT],
+            'currencies' => ['GHS'],
+        ]);
+        $payment = $this->startPayment();
+
+        try {
+            $this->checkout()->cancel($payment);
+            $this->fail('The cancellation should have been refused.');
+        } catch (BillingException $e) {
+            $this->assertSame(__('billing::billing.errors.cannot_cancel_in_person'), $e->getMessage());
+        }
+
+        $this->assertUnpaid($payment, PaymentStatus::Pending);
+    }
+
+    #[DataProvider('unusableGateways')]
+    public function test_an_unusable_gateway_does_not_prepare_a_device(bool $deleted): void
+    {
+        $deleted
+            ? $this->desk->forceFill(['deleted_at' => now()])->save()
+            : $this->desk->forceFill(['is_active' => false])->save();
+
+        $this->expectExceptionMessage(__('billing::billing.errors.gateway_inactive'));
+        $this->checkout()->openDevice($this->desk, new DeviceRequest);
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function unusableGateways(): iterable
+    {
+        yield 'inactive' => [false];
+        yield 'deleted' => [true];
+    }
+
+    public function test_the_pay_link_page_does_not_offer_an_in_person_gateway(): void
+    {
+        $online = $this->paystack();
+        $price = $this->monthlyPrice();
+        $url = app(PayLinks::class)->make($this->member(), $price->plan, $price);
+
+        $this->get($url)->assertOk()
+            ->assertSee('value="'.$online->id.':', false)
+            ->assertDontSee('Front desk')
+            ->assertDontSee('value="'.$this->desk->id.':', false);
+
+        $this->from($url)->post($url, ['choice' => $this->desk->id.':'.FakeInPersonProvider::CARD_PRESENT, 'email' => 'ama@example.test'])
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('choice');
+        $this->assertSame(0, Payment::query()->count());
     }
 
     public function test_a_wrong_amount_never_grants_coverage(): void

@@ -97,7 +97,7 @@ An unknown outcome is never recorded as a failure on the spot: both providers te
 
 After a decline, Stripe wants the same PaymentIntent used again [S3]. This already works: a failed payment is confirmed by a later verified success. With Adyen another try is a new payment.
 
-Cancelling is allowed while a payment is pending, or declined (a declined Stripe charge can still be retried until it is cancelled). A provider error leaves the payment as it was.
+Cancelling is allowed while a payment is pending, or failed for a reason that `FailureReason::mayStillSucceed()` lists (declined, abandoned, unverifiable): the provider could still charge it, so staff must be able to close it. Such a payment keeps its reason. A provider error leaves the payment as it was.
 
 ### 6. Idempotency, duplicates and late webhooks
 

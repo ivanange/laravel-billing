@@ -41,7 +41,7 @@ final class InPersonCheckout
 
     public function openDevice(GatewayInstance $gateway, DeviceRequest $request): DeviceSession
     {
-        if (! $gateway->is_active) {
+        if (! $gateway->is_active || $gateway->trashed()) {
             throw BillingException::because('gateway_inactive');
         }
 
@@ -112,9 +112,11 @@ final class InPersonCheckout
             throw BillingException::because('cannot_cancel_in_person');
         }
 
-        $declined = $payment->status === PaymentStatus::Failed && $payment->failureReason() === FailureReason::Declined;
+        // A failed payment the provider could still charge must stay closable.
+        $mayStillBeCharged = $payment->status === PaymentStatus::Failed
+            && in_array($payment->failureReason(), FailureReason::mayStillSucceed(), true);
 
-        if ($payment->status !== PaymentStatus::Pending && ! $declined) {
+        if ($payment->status !== PaymentStatus::Pending && ! $mayStillBeCharged) {
             throw BillingException::because('not_cancellable');
         }
 
