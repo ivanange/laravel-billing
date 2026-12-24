@@ -22,10 +22,13 @@ A receipt is proof of payment, not a tax invoice: no tax is calculated. Invoices
 - **Free cover gets no receipt.** No money was received, and it would use up a number.
 - **Old payments may be numbered out of order.** If new payments are confirmed before `billing:issue-receipts` runs, the older ones get later numbers for that year. The upgrade notes say to run it in the same maintenance window.
 
-## To decide in review
+- **No staff address.** The plan has a page behind `billing.view`, which any signed-in user has by default. In an app where customers sign in, one could change the number in the address and read other people's receipts. The Filament action checks the right on that payment, then opens a signed link that lasts five minutes.
 
-1. **How long the payer's link works.** Proposed: 30 days, configurable. It shows a name and an amount to whoever holds it.
-2. **Whether numbers restart each year.** Proposed: yes, `RCT-2026-000001`, configurable. An accountant may prefer one series that never restarts.
+## Decided in review
+
+- **The payer's link works for 30 days from the day the receipt was issued**, configurable. Opening the pay result page again does not extend it.
+- **Numbers restart each year** by default, configurable. The README tells the seller to ask their accountant before the first real receipt.
+- **A payment with nothing left to cover**, because the customer or the plan was deleted, is still confirmed. Its receipt is issued with what is known.
 
 ## Capabilities
 

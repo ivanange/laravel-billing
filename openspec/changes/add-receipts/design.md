@@ -10,6 +10,8 @@ New columns on payments: `receipt_number` (unique), `receipt_issued_at`, and `re
 - the payer's name, and for each person covered: name, plan, price label, first and last day, and amount;
 - the total, currency, method, reference and payment date.
 
+If the customer or the plan was deleted, the receipt is issued with what is known: names that cannot be found are left out. A missing record never makes a confirmation fail.
+
 Labels such as "Total" are not stored, so the receipt can be shown in another language. The **status is read live**: a refunded or voided payment keeps its number and its receipt says "Refunded on …" or "Void".
 
 ### 2. Numbering
@@ -28,8 +30,9 @@ The sequence is locked last, after the payment and the subscriptions, so confirm
 
 ### 4. Showing it
 
-- `GET billing/payments/{payment}/receipt` and `/receipt.pdf`, behind `billing.view` for that payment.
-- `GET billing/receipts/{payment}` and its PDF, for the payer, only with a valid signature that has not expired. Made by `ReceiptLinks::make($payment)`. These pages are not cached and ask search engines not to index them.
+- There is one address, `GET billing/receipts/{payment}`, and its PDF. Both need a valid signature that has not expired. These pages are not cached and ask search engines not to index them.
+- **Staff**: the Filament action checks `billing.view` on that payment, then opens a link that lasts five minutes.
+- **Payer**: `ReceiptLinks::make($payment)` gives a link that ends 30 days after `receipt_issued_at` (`billing.receipts.link_days`), and nothing once that day has passed. The pay result page and the email use it, so opening the page again does not extend it. When a payer asks again later, staff can make a new link on purpose, with "Copy the payer's link".
 - A payment without a receipt gives a 404. So does the PDF when no renderer is installed, and the button is then hidden.
 
 `ReceiptRenderer` turns a receipt into a PDF. The default uses dompdf with remote files off and file access limited to the package's views. The logo is a local file, checked to be an image and embedded. An app can supply its own renderer or publish the view.

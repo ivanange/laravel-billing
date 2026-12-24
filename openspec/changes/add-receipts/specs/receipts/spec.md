@@ -21,6 +21,10 @@ The system SHALL give each confirmed payment above zero one receipt number, uniq
 - **WHEN** the format contains the year and the first payment of a new year is confirmed
 - **THEN** its number starts again at 1
 
+#### Scenario: Customer or plan deleted
+- **WHEN** a payment is confirmed after its customer or plan was deleted
+- **THEN** it is confirmed, and its receipt is issued with what is known
+
 #### Scenario: Free cover
 - **WHEN** a payment of zero is confirmed
 - **THEN** it gets no receipt and uses no number
@@ -37,7 +41,19 @@ The system SHALL keep what a receipt says as it was when issued, except for the 
 - **THEN** the receipt keeps its number and says so
 
 ### Requirement: Who can see it
-The system SHALL show a receipt only to users allowed to view the payment, or to someone holding a valid link.
+The system SHALL show a receipt only through a signed link that has not expired.
+
+#### Scenario: Another payment's number
+- **WHEN** a signed-in customer changes the payment number in the address
+- **THEN** access is refused
+
+#### Scenario: Staff
+- **WHEN** a user allowed to view the payment opens its receipt in Filament
+- **THEN** a link that lasts five minutes is opened, and a user without that right gets none
+
+#### Scenario: Opening the pay result page again
+- **WHEN** the payer opens the page after payment again, 20 days after the receipt was issued
+- **THEN** its link still ends 30 days after the issue date, and after that day the page shows no link
 
 #### Scenario: Link changed or expired
 - **WHEN** the link was altered or its end date has passed
