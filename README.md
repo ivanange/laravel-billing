@@ -184,6 +184,7 @@ $new = $subscriptions->changePlan($subscription, $pro, now: true); // the curren
 - None of them sends money back. Refund the payment separately.
 - A cancelled subscription resumes by itself when a payment made after the cancellation is confirmed.
 - After a plan change the customer has no cover on the new plan until they pay for it. The plan they left is closed: no payment can be recorded or started on it, and old pay links say that the plan has changed.
+- "Now" ends the cover that is running, even when it was paid on a former plan and the current one is not paid yet. Cover already paid on the plan the customer goes back to is kept.
 - With `now: true`, `SubscriptionSwitched::$unusedAmount` gives what was paid for the days cut, in minor units. The package credits nothing itself.
 - In your own reminders use `$subscription->coverEndsOn()`. Just after a plan change `paid_until` is still empty, and `coverEndsOn()` gives the end of the cover being continued.
 

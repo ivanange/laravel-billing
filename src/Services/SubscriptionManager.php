@@ -7,6 +7,7 @@ namespace Ivanange\Billing\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\Billable;
@@ -42,7 +43,8 @@ class SubscriptionManager
     }
 
     /**
-     * Stops reminders and ends the cover today, grace days included. Also
+     * Stops reminders and ends the cover today, grace days included, also
+     * when it was paid on a former plan and continued here. Also
      * for a subscription already cancelled whose cover is still running.
      */
     public function cancelNow(Subscription $subscription, ?string $reason = null, ?Authenticatable $by = null): Subscription
@@ -101,7 +103,8 @@ class SubscriptionManager
                 throw BillingException::because('already_on_plan');
             }
 
-            $unused = $now ? $this->endCover($old) : null;
+            // What was paid on the plan they go back to stays theirs.
+            $unused = $now ? $this->endCover($family->continued($old)->reject(fn (Subscription $s): bool => $s->is($new))) : null;
             $this->markCancelled($old, $reason, $by);
             $new->forceFill([
                 ...$this->activeAgain(),
@@ -141,14 +144,15 @@ class SubscriptionManager
     private function stop(Subscription $subscription, ?string $reason, ?Authenticatable $by, bool $now): Subscription
     {
         $this->db->transaction(function () use ($subscription, $reason, $by, $now): void {
-            $current = SubscriptionFamily::around($subscription, lock: true)->current($subscription);
+            $family = SubscriptionFamily::around($subscription, lock: true);
+            $current = $family->current($subscription);
 
             if ($current->status === SubscriptionStatus::Cancelled && ! ($now && $current->hasCoverLeft())) {
                 throw BillingException::because('already_cancelled');
             }
 
             if ($now) {
-                $this->endCover($current);
+                $this->endCover($family->continued($current));
             }
 
             $this->markCancelled($current, $reason, $by);
@@ -179,15 +183,16 @@ class SubscriptionManager
     /**
      * Today becomes the last covered day.
      *
+     * @param  Collection<int, Subscription>  $subscriptions
      * @return int what was paid for the days cut, in minor units
      */
-    private function endCover(Subscription $subscription): int
+    private function endCover(Collection $subscriptions): int
     {
         $today = CarbonImmutable::today();
         $unused = 0;
 
         $periods = Billing::query('coverage_period')
-            ->where('subscription_id', $subscription->getKey())
+            ->whereIn('subscription_id', $subscriptions->modelKeys())
             ->where('status', PeriodStatus::Paid->value)
             ->where('grace_ends_on', '>', $today)
             ->orderBy('id')
@@ -217,7 +222,7 @@ class SubscriptionManager
             ])->save();
         }
 
-        $this->ledger->refresh($subscription);
+        $subscriptions->each(fn (Subscription $subscription) => $this->ledger->refresh($subscription));
 
         return $unused;
     }

@@ -77,6 +77,18 @@ class SubscriptionActionsTest extends FilamentTestCase
         $this->assertSame(SubscriptionStatus::Cancelled, $subscription->refresh()->status);
     }
 
+    public function test_end_cover_today_is_offered_on_a_plan_that_continues_another(): void
+    {
+        $old = $this->subscription();
+        $new = app(SubscriptionManager::class)->changePlan($old, $this->plan(['name' => 'Pro']));
+
+        Livewire::test(ListSubscriptions::class)
+            ->assertActionVisible($this->on('cancelSubscriptionNow', $new))
+            ->callAction($this->on('cancelSubscriptionNow', $new));
+
+        $this->assertSame('2026-03-10', $old->refresh()->paid_until->toDateString());
+    }
+
     public function test_none_of_the_actions_without_the_right(): void
     {
         Gate::define('billing.manage-subscriptions', fn (): bool => false);

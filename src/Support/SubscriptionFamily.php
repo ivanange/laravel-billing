@@ -84,6 +84,19 @@ final readonly class SubscriptionFamily
     }
 
     /**
+     * The subscriptions whose cover this one stands on: itself and the plans
+     * it took over from. One that is active again stands on its own.
+     *
+     * @return Collection<int, Subscription>
+     */
+    public function continued(Subscription $subscription): Collection
+    {
+        return $this->predecessors($subscription)
+            ->filter(fn (Subscription $earlier): bool => $earlier->status === SubscriptionStatus::Cancelled)
+            ->prepend($this->current($subscription));
+    }
+
+    /**
      * The period that ends last, here or on a plan this one took over from.
      * After A → B → A that may be on B, so all are compared.
      *

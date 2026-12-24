@@ -24,6 +24,10 @@ The system SHALL let staff end cover today, grace days included, without sending
 - **WHEN** the paid cover ended last week and the customer is in grace
 - **THEN** the grace ends today
 
+#### Scenario: Cover continued from a former plan
+- **WHEN** a customer moved from A to B, has not paid B, and cover on B is ended today
+- **THEN** the cover paid on A ends today
+
 #### Scenario: Grace days changed later
 - **WHEN** staff change the plan's grace days afterwards
 - **THEN** the cover that was cut stays cut
@@ -53,6 +57,14 @@ The system SHALL move a customer to another plan so that cover continues without
 #### Scenario: At once
 - **WHEN** the plan changes at once
 - **THEN** the old cover ends today, and `SubscriptionSwitched` gives both subscriptions and the unused amount
+
+#### Scenario: At once, from a plan not paid yet
+- **WHEN** a customer moved from A to B, has not paid B, and moves to C at once
+- **THEN** the cover paid on A ends today and its unused part is counted
+
+#### Scenario: Back at once
+- **WHEN** that customer goes back to A at once instead
+- **THEN** the cover paid on A is kept and not counted as unused
 
 #### Scenario: Back to a former plan
 - **WHEN** a customer goes from plan A to B and back to A
