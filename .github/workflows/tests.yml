@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A new release of a dependency can break the package without a commit here.
+  schedule:
+    - cron: '17 3 * * *'
 
 jobs:
   tests:
@@ -17,6 +20,9 @@ jobs:
           - laravel: '12.*'
             testbench: '10.*'
           - laravel: '13.*'
+            testbench: '11.*'
+          - php: '8.5'
+            laravel: '13.*'
             testbench: '11.*'
     name: PHP ${{ matrix.php }} – Laravel ${{ matrix.laravel }}
     steps:
@@ -46,6 +52,25 @@ jobs:
         run: vendor/bin/phpunit
         env:
           BILLING_TEST_KEYS: ulid
+
+  lowest:
+    runs-on: ubuntu-latest
+    name: Lowest versions – PHP 8.3 – Laravel 12.*
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, intl, pdo_sqlite
+          coverage: none
+      - name: Install the lowest versions composer.json allows
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+        run: |
+          composer require "illuminate/support:12.*" "orchestra/testbench:10.*" --no-interaction --no-update --dev
+          composer update --prefer-lowest --prefer-stable --prefer-dist --no-interaction --no-progress
+      - name: Tests
+        run: vendor/bin/phpunit
 
   mysql:
     runs-on: ubuntu-latest

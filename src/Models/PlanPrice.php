@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Ivanange\Billing\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Ivanange\Billing\Billing;
+use Ivanange\Billing\Database\Factories\PlanPriceFactory;
 use Ivanange\Billing\Enums\DurationUnit;
 use Ivanange\Billing\Periods\CalendarTerm;
 use Ivanange\Billing\Periods\DurationTerm;
@@ -26,6 +28,9 @@ use LogicException;
  */
 class PlanPrice extends Model
 {
+    /** @use HasFactory<PlanPriceFactory> */
+    use HasFactory;
+
     protected $table = 'tally_plan_prices';
 
     protected $fillable = ['plan_id', 'label', 'duration_unit', 'duration_count', 'calendar_id', 'amount', 'sort'];
@@ -82,5 +87,10 @@ class PlanPrice extends Model
         return new CalendarTerm(
             Billing::query('calendar_period')->where('calendar_id', $this->calendar_id)->whereKey($periodIds)->get(),
         );
+    }
+
+    protected static function newFactory(): PlanPriceFactory
+    {
+        return PlanPriceFactory::new();
     }
 }

@@ -22,32 +22,13 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Breaking and behaviour changes
 
-- **Every confirmed payment above zero now gets a receipt number.** To upgrade:
-  1. Ask your accountant about the number format, then set `billing.receipts` (format and seller) before you deploy. If you published the config file, add the `receipts` section.
-  2. Run `php artisan migrate`: `2026_12_26_000001` adds three nullable columns to payments and the table `tally_sequences`. No row changes.
-  3. To number the payments you already have, run `php artisan billing:issue-receipts` right after the migration. A payment confirmed between the two takes the next free number, ahead of the older payments.
-  4. For PDF files, run `composer require dompdf/dompdf`.
-  5. If you published the pay views, publish them again: `pay/result` now receives `receiptUrl`. If you published the language files, add the new keys.
-  6. The `PaymentConfirmer` constructor gained a parameter.
-- **Subscriptions can be cancelled, resumed and moved to another plan.** To upgrade:
-  1. Run `php artisan migrate`: `2026_12_25_000001` adds nullable columns to subscriptions and coverage periods. No row changes.
-  2. If you send your own reminders from `paid_until`, use `$subscription->coverEndsOn()`: just after a plan change `paid_until` is empty on the new subscription.
-  3. The new ability `billing.manage-subscriptions` gives the same answer as `billing.manage` until you define it.
-  4. If your code sets a subscription's status to `cancelled` itself, use `SubscriptionManager::cancel()`. A payment confirmed on a cancelled subscription now resumes it, unless the payment was created before `cancelled_at`.
-  5. If you published the pay views, publish them again: `pay/show` now receives `notice` instead of `checking`. If you published the language files, add the new keys.
-  6. `Subscription::graceEndsOn()` now reads the grace end stored on the period. The `PaymentConfirmer` constructor gained a parameter.
-- **A wrong amount no longer fails the payment.** When the provider says "paid" with another amount or currency, or an amount that cannot be read, the payment becomes `PaymentStatus::AmountToCheck` ("Paid, amount to check") instead of `Failed`. Staff accept the amount or close the payment. To upgrade:
-  1. These payments no longer fire `PaymentFailed`. If you listen for it to catch them, listen for `PaymentAmountToCheck`.
-  2. They no longer get the failure reason `amount_mismatch`. The enum case stays, for payments that already have it.
-  3. Add the new case to any `match` on `PaymentStatus`.
-  4. Run `php artisan migrate`: `2026_12_24_000001` adds the nullable `expected_amount` to payments. No row changes.
-  5. If you published the pay views or language files, publish them again or add the new message (`pay.result.amount_to_check`) and the new keys.
-  6. Payments that already failed this way stay failed. Filter the payments list by the reason "The provider reported a different amount or currency" and use **Ask the provider again** on each one.
-- **The tables are renamed from `billing_*` to `tally_*`**, so they cannot clash with an app's own billing tables. Migration `2026_12_23_000001` renames them with their indexes and foreign keys, and keeps every row. A new install creates `tally_*` directly. To upgrade:
-  1. Update any code, test, report or raw query of yours that names one of these tables: `billing_gateway_instances`, `billing_calendars`, `billing_calendar_periods`, `billing_plans`, `billing_plan_prices`, `billing_subscriptions`, `billing_coverage_periods`, `billing_payments`, `billing_payment_allocations`. Code that uses the package's models needs no change. The config file, routes, abilities and commands keep their names.
-  2. If you published the migrations, publish them again: `php artisan vendor:publish --tag=billing-migrations --force`. This overwrites your copies, so carry over any change you made to them.
-  3. Back up the database. Deploy the code and run `php artisan migrate` in maintenance mode: the new code does not work with the old names. On MySQL each foreign key is rebuilt, which takes longer on large tables.
-  4. To go back, roll back this migration, then deploy the previous version.
+> Moving an app from 0.2? Follow [UPGRADE.md](UPGRADE.md), which has the steps for the changes below.
+
+- **Every confirmed payment above zero now gets a receipt number.** The `PaymentConfirmer` constructor gained a parameter.
+- **Subscriptions can be cancelled, resumed and moved to another plan.** A payment confirmed on a cancelled subscription now resumes it, unless the payment was created before `cancelled_at`. `Subscription::graceEndsOn()` reads the grace end stored on the period.
+- **A wrong amount no longer fails the payment.** When the provider says "paid" with another amount or currency, or an amount that cannot be read, the payment becomes `PaymentStatus::AmountToCheck` ("Paid, amount to check") instead of `Failed`. Staff accept the amount or close the payment.
+- **The tables are renamed from `billing_*` to `tally_*`**, so they cannot clash with an app's own billing tables. Every row is kept.
+- **`guzzlehttp/psr7` 1.x is refused.** Every online checkout failed with it. Laravel apps normally have 2.x already.
 - **Removed the app-specific migration dry run.** `billing:kompass-dry-run`, `Migration\KompassInspector` and `docs/KOMPASS_MIGRATION.md` are gone. They read one app's legacy tables; that tool now lives in that app. The package ships no import.
 - **Typed amounts are read exactly, or refused.** They no longer go through a float, so large amounts are not off by one. `12,50` is now read as 12.50. Exponents (`1e3`), a leading `+`, and three digits after a comma or, unless the currency has three decimals, after a point (`1,250`, `1.000`) are refused. The amount fields are now text fields with a decimal keyboard, because some browsers drop the comma from a number field. Amounts sent by a provider still accept any number of zeros after the point (`12.000` is 12). The translation `ui.price.amount_decimals` moved to `errors.amount_decimals`.
 - **Some errors have their own class** (see Added). They still extend `BillingException`, but a test that compares the exact class must be updated.
@@ -75,6 +56,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- A test kit for your app: `Billing::fake()` (an online gateway with no network), factories for the nine models, and `billing:install`.
 - Receipts: a numbered page and an optional PDF for each confirmed payment, a signed link for the payer (`ReceiptLinks`), a **Receipt** action in the admin, an email that is off by default, and `billing:issue-receipts` for earlier payments.
 - `SubscriptionManager` (`cancel`, `cancelNow`, `resume`, `changePlan`) with four actions on the subscriptions list, and the `SubscriptionCancelled`, `SubscriptionResumed` and `SubscriptionSwitched` events.
 - Questions about a subscription, each a method and a query scope: `active`, `cancelled`, `covered`, `onGracePeriod`, `lapsed`, `ended`, `neverPaid`, `expiringWithin`. Also `coverEndsOn()`, `HasBilling::subscriptionTo()`, and a status column and filter on the subscriptions list.

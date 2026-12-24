@@ -420,13 +420,15 @@ New service `SubscriptionManager`. Every method runs in one transaction with the
 - **PDF:** the contract `ReceiptRenderer`, from `billing.receipts.renderer`. The default uses dompdf when it is installed, with remote files off.
 - **Email:** `PaymentReceiptNotification`, queued, sent on `PaymentConfirmed` when `billing.receipts.notify_payer` is on.
 
-### 13.5 Testing kit and release hygiene (step 4d, independent of 4b and 4c)
+### 13.5 Testing kit and release hygiene (step 4d)
 
-- **`Ivanange\Billing\Testing\FakeProvider`** (key `fake`): implements `ChargesOnce`, `ReceivesWebhooks` and `Refunds` with no HTTP. Outcomes are scripted: `Billing::fake()->succeed()`, `->decline()`, `->stayPending()`, `->failRefund()`. `Billing::fake()` registers the provider, creates an active instance, and returns an object with `assertCharged($amount, $currency)`, `assertRefunded($payment)` and `webhook($payment)` (a signed request for the instance). It throws when the app environment is `production`.
-- **Model factories** for every model, in `database/factories`, wired with `newFactory()` so apps can use `Payment::factory()->confirmed()`.
-- **`billing:install`**: publishes the config, offers to publish migrations, prints the schedule lines to add.
-- **Files:** `CHANGELOG.md` (back-filled for v0.1.0 and v0.2.0, Keep a Changelog format), `UPGRADE.md` (0.2 → 0.3: new migration, `billing:issue-receipts`, new ability), `SECURITY.md` (private reporting address, supported versions).
-- **CI:** add PHP 8.5; a MySQL 8 job and a PostgreSQL job running the full suite (§10 asked for real MySQL and it never ran in CI); one `--prefer-lowest` job; a nightly schedule.
+**Built 2026-12-23.** The detailed rules are in `openspec/changes/add-test-kit`.
+
+- **`Billing::fake()`** returns a `FakeBilling`, which decides the outcome of each charge made through `FakeOnlineProvider`. The provider uses the same contracts as a real one, so the package's own code runs unchanged. It is refused outside `testing`, when registered and on each use.
+- **Factories** in `database/factories`, with fixed values and no Faker. They build the class named in `billing.models`.
+- **`billing:install`** publishes the config, offers the migrations, and prints the schedule lines.
+- **`UPGRADE.md`** holds the upgrade steps; the changelog links to it. `SECURITY.md` waits until private reporting is on.
+- **CI** adds PHP 8.5, the lowest versions `composer.json` allows, and a nightly run. The lowest versions showed that online checkouts fail with `guzzlehttp/psr7` 1.x, so it is now refused.
 
 ### 13.6 Schema changes (one new migration, all columns nullable, no data rewrite)
 

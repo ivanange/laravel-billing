@@ -196,6 +196,11 @@ return [
     ],
 
     'console' => [
+        'publish_migrations' => 'Auch die Migrationen veröffentlichen? Nur nötig, um sie zu ändern.',
+        'migrations_published' => 'Setzen Sie billing.run_migrations auf false, sonst laufen die Migrationen doppelt.',
+        'next_keys' => '1. Wenn Ihre Benutzer oder Kunden UUID- oder ULID-Schlüssel haben, setzen Sie billing.keys vor der Migration.',
+        'next_migrate' => '2. Ausführen: php artisan migrate',
+        'next_schedule' => '3. Fügen Sie diese Zeilen in routes/console.php ein:',
         'receipts_issued' => 'Ausgestellte Quittungen: :count.',
         'reconciled' => 'Online-Zahlungen geprüft: :confirmed bestätigt, :failed fehlgeschlagen, :to_check mit zu prüfendem Betrag, :pending noch offen, :errors nicht prüfbar.',
     ],
