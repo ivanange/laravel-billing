@@ -7,11 +7,13 @@ namespace Ivanange\Billing\Models;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Ivanange\Billing\Billing;
+use Ivanange\Billing\Database\Factories\SubscriptionFactory;
 use Ivanange\Billing\Enums\PeriodStatus;
 use Ivanange\Billing\Enums\SubscriptionStatus;
 use Ivanange\Billing\Support\SubscriptionFamily;
@@ -33,6 +35,9 @@ use Ivanange\Billing\Support\SubscriptionFamily;
  */
 class Subscription extends Model
 {
+    /** @use HasFactory<SubscriptionFactory> */
+    use HasFactory;
+
     protected $table = 'tally_subscriptions';
 
     protected $fillable = ['plan_id', 'billable_type', 'billable_id', 'payer_type', 'payer_id', 'gateway_instance_id', 'status'];
@@ -285,5 +290,10 @@ class Subscription extends Model
     private static function day(?DateTimeInterface $on): CarbonImmutable
     {
         return CarbonImmutable::instance($on ?? now())->startOfDay();
+    }
+
+    protected static function newFactory(): SubscriptionFactory
+    {
+        return SubscriptionFactory::new();
     }
 }

@@ -622,7 +622,7 @@ class RecordPaymentFormTest extends FilamentTestCase
         return $extra + [
             'plan_id' => $price->plan_id,
             'price_id' => $price->id,
-            'amount' => 15,
+            'amount' => '15',
             'gateway_instance_id' => $gateway->id,
             'method' => 'cash',
             'paid_on' => '2026-03-10',

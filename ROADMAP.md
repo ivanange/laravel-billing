@@ -26,7 +26,7 @@ On `main` since 2026-12-23. Releasing a version is a separate decision.
 - [ ] **Extensibility.** Swappable models, route toggles, webhook events, UUID/ULID keys, named exceptions, a money formatting hook.
 - [ ] **Subscription lifecycle.** Cancel, cancel now, resume and change plan, with predicates and query scopes.
 - [x] **Receipts.** Numbering, HTML and PDF, a link for the payer, a receipt notification.
-- [ ] **Testing kit and release hygiene.** A public fake and model factories for host apps, an install command, upgrade and security files, CI on PHP 8.5 and on the lowest supported dependencies.
+- [x] **Testing kit and release hygiene.** A public fake and model factories for host apps, an install command, upgrade notes, CI on PHP 8.5 and on the lowest supported dependencies. The security file waits for private reporting.
 
 ### v0.4.0: refunds, trials, admin
 

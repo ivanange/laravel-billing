@@ -15,6 +15,7 @@ use Ivanange\Billing\Models\PaymentAllocation;
 use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\PlanPrice;
 use Ivanange\Billing\Models\Subscription;
+use Ivanange\Billing\Testing\FakeBilling;
 use LogicException;
 
 /**
@@ -35,6 +36,15 @@ final class Billing
         'calendar' => BillingCalendar::class,
         'calendar_period' => CalendarPeriod::class,
     ];
+
+    /**
+     * An active online gateway for your tests, with no network. The returned
+     * object says what happens to each charge. Refused outside "testing".
+     */
+    public static function fake(): FakeBilling
+    {
+        return FakeBilling::install();
+    }
 
     /**
      * @param  string  $name  a key of billing.models

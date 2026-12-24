@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Ivanange\Billing\Billing;
 use Ivanange\Billing\Contracts\PaymentProvider;
+use Ivanange\Billing\Database\Factories\GatewayInstanceFactory;
 use Ivanange\Billing\Gateways\PaymentMethod;
 use Ivanange\Billing\Gateways\ProviderRegistry;
 
@@ -29,6 +31,9 @@ use Ivanange\Billing\Gateways\ProviderRegistry;
  */
 class GatewayInstance extends Model
 {
+    /** @use HasFactory<GatewayInstanceFactory> */
+    use HasFactory;
+
     use SoftDeletes;
 
     protected $table = 'tally_gateway_instances';
@@ -119,5 +124,10 @@ class GatewayInstance extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Billing::model('payment'), 'gateway_instance_id');
+    }
+
+    protected static function newFactory(): GatewayInstanceFactory
+    {
+        return GatewayInstanceFactory::new();
     }
 }

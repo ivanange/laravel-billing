@@ -83,29 +83,7 @@ final class FakeTerminal
     /** A signed webhook with the charge as it is now. Send it later, twice or out of order. */
     public function webhook(GatewayInstance $gateway, Payment|string $payment): Request
     {
-        $result = $this->result($payment);
-
-        $body = json_encode([
-            'event' => FakeInPersonProvider::CHARGE_UPDATED,
-            'data' => [
-                'reference' => $result->reference,
-                'external_id' => $result->externalId,
-                'status' => $result->status->value,
-                'amount' => $result->amount,
-                'currency' => $result->currency,
-                'message' => $result->message,
-            ],
-        ], JSON_THROW_ON_ERROR);
-
-        $secret = (string) data_get($gateway->credentials, 'webhook_secret', '');
-
-        $request = Request::create(route('billing.webhooks', $gateway), 'POST', server: [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_ACCEPT' => 'application/json',
-        ], content: $body);
-        $request->headers->set(FakeInPersonProvider::SIGNATURE_HEADER, FakeInPersonProvider::sign($body, $secret));
-
-        return $request;
+        return FakeInPersonProvider::webhook($gateway, $this->result($payment));
     }
 
     /** Deliver a webhook through the application's real route. */

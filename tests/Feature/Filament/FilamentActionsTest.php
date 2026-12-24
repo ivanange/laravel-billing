@@ -52,7 +52,7 @@ class FilamentActionsTest extends FilamentTestCase
             ->callAction(TestAction::make('recordPayment')->table($member), [
                 'plan_id' => $price->plan_id,
                 'price_id' => $price->id,
-                'amount' => 15,
+                'amount' => '15',
                 'gateway_instance_id' => $cash->id,
                 'method' => 'cash',
                 'paid_on' => '2026-03-10',
@@ -130,7 +130,7 @@ class FilamentActionsTest extends FilamentTestCase
             ->callAction(TestAction::make('recordPayment')->table($member), [
                 'plan_id' => $price->plan_id,
                 'price_id' => $price->id,
-                'amount' => 15,
+                'amount' => '15',
                 'gateway_instance_id' => $this->gateway()->id,
                 'method' => 'cash',
                 'paid_on' => '2026-03-10',

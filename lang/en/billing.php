@@ -196,6 +196,11 @@ return [
     ],
 
     'console' => [
+        'publish_migrations' => 'Publish the migrations too? Only needed to change them.',
+        'migrations_published' => 'Set billing.run_migrations to false, or the migrations run twice.',
+        'next_keys' => '1. If your users or customers have UUID or ULID keys, set billing.keys before you migrate.',
+        'next_migrate' => '2. Run: php artisan migrate',
+        'next_schedule' => '3. Add these lines to routes/console.php:',
         'receipts_issued' => 'Receipts issued: :count.',
         'reconciled' => 'Online payments checked: :confirmed confirmed, :failed failed, :to_check with an amount to check, :pending still pending, :errors could not be checked.',
     ],

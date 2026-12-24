@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Ivanange\Billing\Billing;
+use Ivanange\Billing\Database\Factories\PaymentFactory;
 use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Support\BillableName;
@@ -52,6 +54,9 @@ use Ivanange\Billing\Support\Money;
  */
 class Payment extends Model
 {
+    /** @use HasFactory<PaymentFactory> */
+    use HasFactory;
+
     protected $table = 'tally_payments';
 
     protected $fillable = [
@@ -225,5 +230,10 @@ class Payment extends Model
     public function methodLabel(): string
     {
         return $this->gatewayInstance->methodLabel($this->method);
+    }
+
+    protected static function newFactory(): PaymentFactory
+    {
+        return PaymentFactory::new();
     }
 }

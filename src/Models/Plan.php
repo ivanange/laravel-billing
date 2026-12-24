@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Ivanange\Billing\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Ivanange\Billing\Billing;
+use Ivanange\Billing\Database\Factories\PlanFactory;
 use Ivanange\Billing\Services\CoverageLedger;
 
 /**
@@ -23,6 +25,9 @@ use Ivanange\Billing\Services\CoverageLedger;
  */
 class Plan extends Model
 {
+    /** @use HasFactory<PlanFactory> */
+    use HasFactory;
+
     use SoftDeletes;
 
     protected $table = 'tally_plans';
@@ -89,5 +94,10 @@ class Plan extends Model
         return $query->where(fn (Builder $q) => $q
             ->whereNull('billable_type')
             ->orWhere('billable_type', $billable->getMorphClass()));
+    }
+
+    protected static function newFactory(): PlanFactory
+    {
+        return PlanFactory::new();
     }
 }

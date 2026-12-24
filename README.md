@@ -16,8 +16,11 @@ Billing for Laravel apps that sell **time-based cover** (SMS subscriptions, scho
 
 ```bash
 composer require ivanange/laravel-billing
+php artisan billing:install   # publishes config/billing.php and shows the next steps
 php artisan migrate
 ```
+
+Moving from an earlier version? See [UPGRADE.md](UPGRADE.md).
 
 If your users or billables have UUID or ULID keys, set that before you migrate: see [UUID or ULID keys](#uuid-or-ulid-keys).
 
@@ -299,6 +302,42 @@ If your users or billables do not have integer ids, publish the config and set t
 ```
 
 All billables and payers share one key type. The package's own tables keep integer ids.
+
+## Testing your app
+
+`Billing::fake()` gives your tests an online gateway that makes no network call. It works only in the `testing` environment.
+
+```php
+$billing = Billing::fake();
+$price = PlanPrice::factory()->create(); // 15.00 GHS for a month
+
+$link = app(PayLinks::class)->make($farmer, $price->plan, $price);
+$this->followingRedirects()->post($link, ['choice' => $billing->choice()])->assertOk();
+
+$billing->assertCharged(1500, 'GHS');
+$this->assertTrue($farmer->isCovered());
+```
+
+Payments succeed unless you say otherwise: `declines()`, `staysPending()`, `reports(900)` (the provider names another amount) or `failsRefund()`. The choice applies to every charge that is not paid yet, when the customer returns or a webhook arrives:
+
+```php
+$billing->staysPending();
+// ... the customer pays ...
+$billing->succeeds();
+$billing->send($billing->webhook($payment)); // signed, through the real route
+```
+
+Also `assertNothingCharged()` and `assertRefunded($payment)`. For card readers, use `FakeTerminal::install()`.
+
+Every model has a factory. This one also creates the payment, its receipt and the period:
+
+```php
+Subscription::factory()->for($farmer, 'billable')->paidUntil('2026-04-30')->create();
+```
+
+Name the relation in `for()`, as in `->for($plan, 'plan')`: Laravel's guess is wrong when your app replaces a model.
+
+Factories write rows directly. To test what happens when someone pays or cancels, use the real services with `Billing::fake()`.
 
 ## Tests
 
