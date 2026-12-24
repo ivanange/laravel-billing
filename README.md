@@ -335,6 +335,8 @@ Every model has a factory. This one also creates the payment, its receipt and th
 Subscription::factory()->for($farmer, 'billable')->paidUntil('2026-04-30')->create();
 ```
 
+Name the relation in `for()`, as in `->for($plan, 'plan')`: Laravel's guess is wrong when your app replaces a model.
+
 Factories write rows directly. To test what happens when someone pays or cancels, use the real services with `Billing::fake()`.
 
 ## Tests

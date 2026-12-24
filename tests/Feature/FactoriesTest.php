@@ -26,7 +26,7 @@ class FactoriesTest extends TestCase
         $member = $this->member();
         $plan = Plan::factory()->create(['grace_days' => 3, 'currency' => 'EUR']);
 
-        $subscription = Subscription::factory()->for($plan)->for($member, 'billable')->paidUntil('2026-04-30', 2000)->create()->refresh();
+        $subscription = Subscription::factory()->for($plan, 'plan')->for($member, 'billable')->paidUntil('2026-04-30', 2000)->create()->refresh();
 
         $this->assertSame('2026-04-30', $subscription->paid_until?->toDateString());
         $this->assertTrue($member->isCovered(CarbonImmutable::parse('2026-05-03')));
