@@ -8,18 +8,6 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ## [Unreleased]
 
-> **Also in this release, not yet sorted into the sections below:**
->
-> - Migration `2026_11_16_000001`: nullable `refund_started_at`, `refund_resolved_at`, `refund_resolved_by`, `refund_resolution` on payments.
-> - `PaymentRefunder::resolveStuck()` refuses while the refund call may still be running (HTTP timeout + 60 s); it records who decided and fires `StuckRefundResolved`. `PaymentRefunder` and `OnlineCheckout` constructors gained a parameter.
-> - A refund the provider accepted but that could not be recorded stays "refund in progress" with `meta.refund_accepted` and throws `refund_sent_not_recorded`. A 2xx refund answer is never treated as a refusal.
-> - `PaymentRefunder::refund()` refuses to run inside an open database transaction (`refund_inside_transaction`). A new refund clears the `refund_resolved_*` values and `refund_resolution` of an earlier one.
-> - `FailureReason` enum. **Breaking for published language files:** `billing.failure.*` moved to `billing.enums.failure_reason.*`; `ui.payment.awaiting_badge` became `attention_badge`. `OnlinePaymentSettler::abandon()` takes the enum.
-> - Every service (record, confirm, void, checkout start, gateway activation) now fires its events after the outermost commit, never on rollback.
-> - One pay link can start at most `pay_links.checkouts_per_link_per_hour` checkouts (default 20).
-> - The payments navigation badge also counts refunds in progress.
-> - `billing.record` is now asked for each billable and for the payer when recording.
-
 ### Breaking and behaviour changes
 
 > Moving an app from 0.2? Follow [UPGRADE.md](UPGRADE.md), which has the steps for the changes below.
@@ -38,8 +26,12 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - **`WebhookController::__invoke()`** takes the instance's id as a string.
 - **Events wait for the outermost commit.** Billing events fired inside a caller's database transaction are dispatched only after it commits, and never if it rolls back. With no transaction open they still fire at once.
 - **Reconciliation: `unverifiable` instead of `abandoned`.** A pending payment whose status check kept failing (outage, IP not whitelisted, an answer that does not name the payment) now ends `failed` with reason `unverifiable`, with the provider's message in its metadata. It may have been paid: the return page re-checks such payments for a day, like `declined` and `abandoned` ones, and a verified success (webhook or return page) still confirms them. The payments list filters by failure reason. Payments that were simply never paid still end `abandoned`.
+- **Refunds refuse to run inside your own database transaction.** `PaymentRefunder::refund()` throws `refund_inside_transaction` when one is open, because a rollback would forget a refund the provider has already made.
+- **Constructors.** `PaymentRefunder` and `OnlineCheckout` gained a parameter. Code that gets them from the container needs no change.
+- **Language keys moved.** `billing.failure.*` is now `billing.enums.failure_reason.*`, and `ui.payment.awaiting_badge` is now `ui.payment.attention_badge`. Update published language files.
+- **Pay links are limited.** One link can start at most 20 checkouts an hour; change it with `pay_links.checkouts_per_link_per_hour`.
 - **`OnlinePaymentSettler::abandon()`** takes an optional reason and details: `abandon(Payment $payment, FailureReason $reason = FailureReason::Abandoned, array $details = [])`. Subclasses overriding it must update their signature.
-- **Refunds with an unknown outcome stay `refunding`.** `PaymentRefunder::refund()` puts a payment back to `confirmed` only on a definite refusal from the provider. A timeout, dropped connection, 5xx, 408 or unreadable answer leaves it `refunding` and throws a `BillingException` telling staff to check with the provider; so does a refund the provider accepted but that could not be recorded (logged as an error). Providers signal the unknown case with the new `GatewayOutcomeUnknown` (a `GatewayError`). Settle such payments with `PaymentRefunder::resolveStuck($payment, $refunded, $by)` or the new **Settle stuck refund** Filament action (needs `billing.refund`).
+- **Refunds with an unknown outcome stay `refunding`.** `PaymentRefunder::refund()` puts a payment back to `confirmed` only on a definite refusal from the provider. A timeout, dropped connection, 5xx, 408 or unreadable answer leaves it `refunding` and throws a `BillingException` telling staff to check with the provider; so does a refund the provider accepted but that could not be recorded (logged as an error, with the provider's answer in `meta.refund_accepted`). Providers signal the unknown case with the new `GatewayOutcomeUnknown` (a `GatewayError`). Settle such payments with `PaymentRefunder::resolveStuck($payment, $refunded, $by)` or the new **Settle stuck refund** Filament action (needs `billing.refund`).
 - **Provider response data.** The decoded refund and verify responses of the NotchPay and Hubtel Omnipay drivers carry the HTTP status as `httpStatus` (NotchPay used `code`, which the body also uses). The real status always overrides a `httpStatus` key in the body. NotchPay treats any 2xx as success (was 200/201/202). Paystack refunds keep their HTTP status (new `RefundRequest`), and only a 2xx `{"status": true}` or a 4xx `{"status": false}` counts as an answer.
 - **Verify results carry the provider's reference.** `verify()` returns the reference the provider's answer names (Hubtel's `clientReference`; for NotchPay ours only when the answer names it) instead of echoing the one asked about, and an empty reference when the answer is about another payment. Such an answer confirms nothing.
 - **Stricter amount parsing.** Provider amounts with more decimals than the currency allows, or non-whole minor amounts, are read as unknown (`OmnipayProvider::intOrNull()`, `minorOrNull()`), so the payment waits for staff as an amount to check instead of matching after rounding.
@@ -72,11 +64,12 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - In-person card payments: the `ChargesInPerson` and `CancelsInPerson` contracts, the `InPersonCheckout` service, and `FakeTerminal` for tests (refused outside the `testing` environment). `Payment::isOnline()` is now true only for hosted checkouts; `Payment::isInPerson()` is new.
 - `BillingPlugin` methods: `payments()`, `subscriptions()`, `plans()`, `gatewayInstances()` (switch a resource off, like `calendars()`), `billableSearchColumns()`, `payerQueryUsing()`, `current()` and `currentPanel()`.
 - "Paid by" payer picker on the record payment actions (`PayerFields`, `PayerQuery`), with case-insensitive search by the configured columns or the key.
-- `PaymentRefunder::resolveStuck()`, `PaymentRefunder::resolvableAt()`, `ResolveStuckRefundAction`, `GatewayOutcomeUnknown`.
+- `PaymentRefunder::resolveStuck()`, `PaymentRefunder::resolvableAt()`, `ResolveStuckRefundAction`, `GatewayOutcomeUnknown`. A refund cannot be settled by hand while the call to the provider may still be running (its timeout plus 60 seconds). Who decided, when and what is kept on the payment (`refund_started_at`, `refund_resolved_at`, `refund_resolved_by`, `refund_resolution`), and `StuckRefundResolved` is fired. A new refund clears the earlier decision.
+- The `FailureReason` enum.
 - Payments list: failure reason column and filter; the navigation badge also counts refunds in progress.
 - CI runs the suite on MySQL 8.4 and PostgreSQL 17; the test bootstrap reads `DB_CONNECTION` (and `DB_*`) to pick the database, SQLite in memory by default.
 - The dev requirements include `ext-gd`, which the proof-upload tests need, and a test fails if the suite runs on another database than the one requested.
-- `CHANGELOG.md`.
+- `CHANGELOG.md`, `UPGRADE.md` and `SECURITY.md`.
 
 ### Fixed
 

@@ -17,10 +17,11 @@ On Laravel 12, update to 12.29 or later first.
 7. **Published files.** Anything you published stays as it was, so bring it up to date:
    - Migrations: `php artisan vendor:publish --tag=billing-migrations --force`.
    - Pay views: publish them again with `--tag=billing-views --force`. `pay/show` now receives `notice` instead of `checking`, `pay/result` receives `receiptUrl` and has a message for an amount to check.
-   - Language files: add the new keys, or publish them again with `--tag=billing-lang --force`.
+   - Language files: add the new keys and move the renamed ones (`failure.*` to `enums.failure_reason.*`, `ui.payment.awaiting_badge` to `ui.payment.attention_badge`), or publish them again with `--tag=billing-lang --force`.
 
    `--force` overwrites your copies, so carry over your own changes.
 8. **Constructors.** If you build or extend `PaymentConfirmer`, `PaymentRefunder` or `OnlineCheckout`, check their parameters. Code that gets them from the container needs no change.
+9. **Refunds.** Call `PaymentRefunder::refund()` outside your own database transactions; inside one it is refused.
 
 ### Deploying
 
