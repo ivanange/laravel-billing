@@ -6,12 +6,16 @@ namespace Ivanange\Billing;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Ivanange\Billing\Console\CheckCoverageCommand;
+use Ivanange\Billing\Console\IssueReceiptsCommand;
 use Ivanange\Billing\Console\ReconcilePaymentsCommand;
+use Ivanange\Billing\Events\PaymentConfirmed;
 use Ivanange\Billing\Gateways\ProviderRegistry;
+use Ivanange\Billing\Listeners\SendReceipt;
 
 class BillingServiceProvider extends ServiceProvider
 {
@@ -56,12 +60,14 @@ class BillingServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CheckCoverageCommand::class, ReconcilePaymentsCommand::class]);
+            $this->commands([CheckCoverageCommand::class, ReconcilePaymentsCommand::class, IssueReceiptsCommand::class]);
             $this->publishes([__DIR__.'/../config/billing.php' => config_path('billing.php')], 'billing-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'billing-migrations');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/billing')], 'billing-lang');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/billing')], 'billing-views');
         }
+
+        Event::listen(PaymentConfirmed::class, SendReceipt::class);
 
         $this->app->booted(fn () => $this->defineDefaultAbilities());
     }

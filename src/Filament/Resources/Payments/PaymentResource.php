@@ -195,6 +195,7 @@ class PaymentResource extends Resource
                     ->visible(fn (Payment $record): bool => $record->refund_resolved_at !== null)->placeholder('—'),
                 TextEntry::make('refund_resolved_at')->label(__('billing::billing.ui.payment.refund_resolved_at'))
                     ->visible(fn (Payment $record): bool => $record->refund_resolved_at !== null)->dateTime(),
+                TextEntry::make('receipt_number')->label(__('billing::billing.receipt.number'))->placeholder('—'),
                 TextEntry::make('external_id')->label(__('billing::billing.ui.payment.reference'))
                     ->visible(fn (Payment $record): bool => $record->isOnline() || $record->isInPerson())->placeholder('—'),
                 TextEntry::make('notes')->label(__('billing::billing.ui.record.notes'))->placeholder('—')->columnSpanFull(),

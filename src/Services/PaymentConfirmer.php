@@ -17,6 +17,7 @@ use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
+use Ivanange\Billing\Receipts\ReceiptIssuer;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
 use Ivanange\Billing\Support\SubscriptionFamily;
 
@@ -33,6 +34,7 @@ class PaymentConfirmer
         private readonly Config $config,
         private readonly CoverageLedger $ledger,
         private readonly SubscriptionManager $subscriptions,
+        private readonly ReceiptIssuer $receipts,
     ) {}
 
     public function confirm(Payment $payment, ?Authenticatable $by): Payment
@@ -73,7 +75,7 @@ class PaymentConfirmer
             ->where('status', PeriodStatus::Pending->value)
             ->update(['status' => PeriodStatus::Paid->value]);
 
-        return Billing::query('subscription')
+        $subscriptions = Billing::query('subscription')
             ->whereKey($periods->pluck('subscription_id')->unique()->all())
             ->orderBy('id')
             ->get()
@@ -85,6 +87,11 @@ class PaymentConfirmer
                 return $this->ledger->refresh($current);
             })
             ->all();
+
+        // Last: it locks the series of numbers until the transaction ends.
+        $this->receipts->issue($payment);
+
+        return $subscriptions;
     }
 
     /**

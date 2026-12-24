@@ -24,5 +24,8 @@
         @if ($status === \Ivanange\Billing\Enums\PaymentStatus::Pending)
             <p class="muted">{{ __('billing::billing.pay.result.pending_help') }}</p>
         @endif
+        @if ($receiptUrl)
+            <p><a href="{{ $receiptUrl }}">{{ __('billing::billing.receipt.open') }}</a></p>
+        @endif
     </div>
 @endsection

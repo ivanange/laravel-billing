@@ -22,6 +22,13 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Breaking and behaviour changes
 
+- **Every confirmed payment above zero now gets a receipt number.** To upgrade:
+  1. Ask your accountant about the number format, then set `billing.receipts` (format and seller) before you deploy. If you published the config file, add the `receipts` section.
+  2. Run `php artisan migrate`: `2026_12_26_000001` adds three nullable columns to payments and the table `tally_sequences`. No row changes.
+  3. To number the payments you already have, run `php artisan billing:issue-receipts` right after the migration. A payment confirmed between the two takes the next free number, ahead of the older payments.
+  4. For PDF files, run `composer require dompdf/dompdf`.
+  5. If you published the pay views, publish them again: `pay/result` now receives `receiptUrl`. If you published the language files, add the new keys.
+  6. The `PaymentConfirmer` constructor gained a parameter.
 - **Subscriptions can be cancelled, resumed and moved to another plan.** To upgrade:
   1. Run `php artisan migrate`: `2026_12_25_000001` adds nullable columns to subscriptions and coverage periods. No row changes.
   2. If you send your own reminders from `paid_until`, use `$subscription->coverEndsOn()`: just after a plan change `paid_until` is empty on the new subscription.
@@ -68,6 +75,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Added
 
+- Receipts: a numbered page and an optional PDF for each confirmed payment, a signed link for the payer (`ReceiptLinks`), a **Receipt** action in the admin, an email that is off by default, and `billing:issue-receipts` for earlier payments.
 - `SubscriptionManager` (`cancel`, `cancelNow`, `resume`, `changePlan`) with four actions on the subscriptions list, and the `SubscriptionCancelled`, `SubscriptionResumed` and `SubscriptionSwitched` events.
 - Questions about a subscription, each a method and a query scope: `active`, `cancelled`, `covered`, `onGracePeriod`, `lapsed`, `ended`, `neverPaid`, `expiringWithin`. Also `coverEndsOn()`, `HasBilling::subscriptionTo()`, and a status column and filter on the subscriptions list.
 - "Paid, amount to check": the `AmountChecker` service, the `PaymentAmountToCheck` event, the **Accept amount** and **Ask the provider again** actions, and `expected_amount` on payments. The badge and `billing:reconcile-payments` count them, and no new online payment for the same plan starts meanwhile. Accepting sends the amount that was shown, so one the provider corrected in the meantime is refused.

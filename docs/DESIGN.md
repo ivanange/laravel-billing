@@ -411,15 +411,14 @@ New service `SubscriptionManager`. Every method runs in one transaction with the
 
 ### 13.4 Receipts (step 4c)
 
-- **One receipt per confirmed payment.** New columns on `tally_payments`: `receipt_number` (nullable, unique) and `receipt_issued_at`. No separate table: a receipt is a view of the payment, its payer, its allocations and their periods.
-- **Numbering.** New table `tally_sequences` (`key` unique, `next`). `ReceiptNumberer::next()` locks the row with `lockForUpdate`, so numbers are gapless and safe under concurrency. (Cashier Mollie's `Order::count() + 1` with no unique index is the pattern to avoid.) Format from `billing.receipts.number_format`, default `RCT-{year}-{seq:6}`; the sequence key includes the year when the format does, so it restarts each year.
-- **When it is issued.** Inside the confirming transaction, in both `PaymentConfirmer` and `OnlinePaymentSettler`. A voided or refunded payment keeps its number; the document then shows the status. For payments confirmed before the upgrade, `billing:issue-receipts` assigns numbers in `confirmed_at` order. It is a command, not part of the migration, so a large table does not block a deploy.
-- **Rendering.** Contract `ReceiptRenderer::render(Payment $payment): string` (PDF bytes), bound from `billing.receipts.renderer`. `DompdfReceiptRenderer` is the default when `dompdf/dompdf` is installed (`suggest` + `require-dev`, chroot limited to the package views, remote files off). Without it the receipt is HTML only and the PDF route returns 404. The view `billing::receipts.show` is publishable and translated. Seller name, address, tax number and logo come from `billing.receipts.seller`.
-- **Routes** (in the `admin` and `pay` groups of §13.2):
-  - `GET billing/payments/{payment}/receipt` and `.../receipt.pdf`, behind `billing.view`;
-  - `GET billing/receipts/{payment}`, a temporary signed link for the payer, made with `ReceiptLinks::make($payment)` and shown on the pay-link result page.
-- **Filament:** *Receipt* action on the payment view page (open, download, copy payer link).
-- **Notification (opt-in).** `PaymentReceiptNotification` (mail, queued, with the signed link), sent on `PaymentConfirmed` when `billing.receipts.notify_payer` is true and the payer is `Notifiable`. Off by default; SMS stays with the app, through the event.
+**Built 2026-12-23.** The detailed rules are in `openspec/changes/add-receipts`.
+
+- **Stored on the payment.** `tally_payments` gains `receipt_number` (unique), `receipt_issued_at` and `receipt`, the text of the receipt as it was when issued. The status is read live, so a void or refunded payment says so.
+- **Numbering.** `tally_sequences` holds the last number of each series (`key` unique, `last`). `ReceiptNumberer` creates or moves on the series in one statement, which also locks it until the transaction ends. Reading first and inserting after could deadlock the first two payments of a year on MySQL. A wrong `number_format` is logged and the default is used: a setting must not stop money from being confirmed.
+- **One place issues it:** the end of `PaymentConfirmer::apply()`, which online, in-person and offline payments all go through. `billing:issue-receipts` does it for earlier payments.
+- **One address, signed:** `GET billing/receipts/{payment}` and its `/pdf`. Staff have no address of their own: the Filament action checks `billing.view` on the payment, then makes a five-minute link.
+- **PDF:** the contract `ReceiptRenderer`, from `billing.receipts.renderer`. The default uses dompdf when it is installed, with remote files off.
+- **Email:** `PaymentReceiptNotification`, queued, sent on `PaymentConfirmed` when `billing.receipts.notify_payer` is on.
 
 ### 13.5 Testing kit and release hygiene (step 4d, independent of 4b and 4c)
 

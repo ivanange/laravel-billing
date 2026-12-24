@@ -16,6 +16,10 @@ final class Routes
 
     public const string PAY_RETURN = 'billing.pay.return';
 
+    public const string RECEIPT = 'billing.receipts.show';
+
+    public const string RECEIPT_PDF = 'billing.receipts.pdf';
+
     public const string WEBHOOKS = 'billing.webhooks';
 
     public static function exists(string $name): bool

@@ -195,6 +195,38 @@ $farmer->subscriptionTo($plan)?->onGracePeriod();
 Subscription::query()->expiringWithin(7)->get();
 ```
 
+## Receipts
+
+Every confirmed payment above zero gets a receipt, with a number such as `RCT-2026-000001`. Numbers follow each other without a gap, and a payment that is later voided or refunded keeps its number; the receipt then says so.
+
+**Before the first real receipt, ask your accountant** which number format and seller details you need, and set them in `billing.receipts`:
+
+```php
+'receipts' => [
+    'number_format' => 'RCT-{year}-{seq:6}', // {seq} is required; with {year}, numbers restart each year
+    'seller' => ['name' => 'Weather Ltd', 'address' => "1 Main St\nAccra", 'tax_number' => 'GH-1', 'logo' => public_path('logo.png')],
+    'link_days' => 30,
+    'notify_payer' => false,
+    // ...
+],
+```
+
+What a receipt says is stored when it is issued. Renaming a plan or changing the seller later does not change it. The names of the payer and the people covered are stored too: to erase a person, also clear the `receipt` column of their payments.
+
+A receipt opens only through a signed link that expires:
+
+```php
+app(ReceiptLinks::class)->make($payment); // the payer's link, or null
+```
+
+This link ends 30 days after the receipt was issued, however often you make it. The page shown after an online payment has it too. In the admin, **Receipt** on a payment opens the receipt, or copies a new 30-day link for the payer. Staff need `billing.view` on that payment.
+
+- **PDF:** run `composer require dompdf/dompdf`, or name your own `ReceiptRenderer` in `billing.receipts.renderer`. Without either, receipts are web pages only.
+- **Email:** set `notify_payer` to `true` to send the payer a link. The payer model must use Laravel's `Notifiable` and have an email address. The email is queued, so run a queue worker.
+- **Earlier payments:** `php artisan billing:issue-receipts` numbers payments confirmed before you had receipts, oldest first. It sends no email and can be run again.
+
+If your code confirms many payments, use one database transaction per payment. The series of numbers stays locked until the transaction ends, so other confirmations wait for it.
+
 ## Events
 
 `PaymentRecorded`, `PaymentConfirmed`, `PaymentFailed`, `PaymentAmountToCheck`, `PaymentRefunded`, `PaymentVoided`, `CoverageExtended`, `CoverageExpiring`, `CoverageLapsed`, `GatewayActivated`, `StuckRefundResolved`, `SubscriptionCancelled`, `SubscriptionResumed`, `SubscriptionSwitched`.
