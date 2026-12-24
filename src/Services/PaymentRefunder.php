@@ -24,6 +24,7 @@ use Ivanange\Billing\Exceptions\RefundNotSupported;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 use Throwable;
 
 /**
@@ -206,7 +207,7 @@ class PaymentRefunder
         report($e);
 
         try {
-            $this->db->transaction(function () use ($payment, $accepted): void {
+            Transaction::run($this->db, function () use ($payment, $accepted): void {
                 $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
                 $locked->forceFill(['meta' => array_merge((array) $locked->meta, ['refund_accepted' => $accepted])]);
 
@@ -229,7 +230,7 @@ class PaymentRefunder
      */
     private function transition(Payment $payment, PaymentStatus $from, PaymentStatus $to, array $changes = [], bool $byHand = false): void
     {
-        $this->db->transaction(function () use ($payment, $from, $to, $changes, $byHand): void {
+        Transaction::run($this->db, function () use ($payment, $from, $to, $changes, $byHand): void {
             $locked = $this->lock($payment, $from, $byHand);
 
             $locked->forceFill(['status' => $to, ...$changes])->save();
@@ -242,7 +243,7 @@ class PaymentRefunder
      */
     private function complete(Payment $payment, ?Authenticatable $by, array $changes = [], bool $byHand = false): void
     {
-        $this->db->transaction(function () use ($payment, $by, $changes, $byHand): void {
+        Transaction::run($this->db, function () use ($payment, $by, $changes, $byHand): void {
             $locked = $this->lock($payment, PaymentStatus::Refunding, $byHand);
 
             $locked->forceFill([

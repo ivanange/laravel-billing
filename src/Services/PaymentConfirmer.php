@@ -20,6 +20,7 @@ use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Receipts\ReceiptIssuer;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
 use Ivanange\Billing\Support\SubscriptionFamily;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Turns a recorded payment into cover. Business rules only; whether the
@@ -39,7 +40,7 @@ class PaymentConfirmer
 
     public function confirm(Payment $payment, ?Authenticatable $by): Payment
     {
-        [$locked, $subscriptions] = $this->db->transaction(function () use ($payment, $by): array {
+        [$locked, $subscriptions] = Transaction::run($this->db, function () use ($payment, $by): array {
             // Lock the row so a concurrent void or second confirm waits and
             // then sees the new status instead of overwriting it.
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();

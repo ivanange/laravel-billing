@@ -11,6 +11,7 @@ use Ivanange\Billing\Events\GatewayActivated;
 use Ivanange\Billing\Exceptions\BillingException;
 use Ivanange\Billing\Models\GatewayInstance;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Switches which instance of a provider is offered for new payments. This
@@ -32,7 +33,7 @@ class GatewayActivation
             throw BillingException::because('instance_deleted');
         }
 
-        $this->db->transaction(function () use ($instance): void {
+        $saved = Transaction::run($this->db, function () use ($instance): GatewayInstance {
             if ($this->config->get('billing.gateways.one_active_per_provider', true)) {
                 Billing::query('gateway_instance')
                     ->where('provider', $instance->provider)
@@ -41,8 +42,14 @@ class GatewayActivation
                     ->update(['is_active' => false]);
             }
 
-            $instance->forceFill(['is_active' => true])->save();
+            // A copy: once saved, the object itself would have nothing left to save on a second try.
+            $copy = clone $instance;
+            $copy->forceFill(['is_active' => true])->save();
+
+            return $copy;
         });
+
+        $instance->setRawAttributes($saved->getAttributes(), true);
 
         $this->afterCommit(fn () => event(new GatewayActivated($instance)));
     }

@@ -121,8 +121,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest and the newest long-term releases in common use.
-        mariadb: ['10.11', '11.8']
+        # From 11.6.2 on, MariaDB refuses a conflicting change instead of waiting.
+        mariadb: ['10.11', '11.8', '12.3']
     name: MariaDB ${{ matrix.mariadb }} – PHP 8.4 – Laravel 13.*
     services:
       mariadb:

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ivanange\Billing\Tests\Feature;
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Ivanange\Billing\Models\Payment;
@@ -12,7 +13,7 @@ use Ivanange\Billing\Tests\Fixtures\User;
 use Ivanange\Billing\Tests\TestCase;
 use Throwable;
 
-/** Two real processes with their own connection, so this needs a database server. */
+/** Real processes with their own connection, so this needs a database server. */
 class ReceiptAtTheSameMomentTest extends TestCase
 {
     /** @var list<string> nothing is wrapped in a transaction: the other processes must see the rows */
@@ -35,16 +36,16 @@ class ReceiptAtTheSameMomentTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_first_two_receipts_of_a_year_get_two_numbers_in_a_row(): void
+    public function test_six_confirmations_at_the_same_moment_get_six_numbers_in_a_row(): void
     {
         config(['billing.confirmation.second_person' => true, 'billing.gateways.one_active_per_provider' => false]);
-        $payments = [$this->record(), $this->record()];
+        $payments = array_map(fn (): Payment => $this->record(), range(1, 6));
         $by = $this->user();
         $files = array_map(fn (): string => (string) tempnam(sys_get_temp_dir(), 'receipt'), $payments);
 
         DB::disconnect();
         $children = [];
-        // Both wait for the same moment, then confirm together.
+        // All wait for the same moment, then confirm together.
         $at = microtime(true) + 1.5;
 
         foreach ($payments as $i => $payment) {
@@ -65,18 +66,20 @@ class ReceiptAtTheSameMomentTest extends TestCase
         array_map(unlink(...), $files);
         sort($answers);
 
-        $this->assertSame(['RCT-2026-000001', 'RCT-2026-000002'], $answers);
+        $this->assertSame(array_map(fn (int $i): string => "RCT-2026-00000{$i}", range(1, 6)), $answers);
     }
 
     private function confirmInChild(Payment $payment, User $by, float $at, string $file): never
     {
         try {
-            DB::beginTransaction();
+            // Hold the series, so the others have to wait for it.
+            DB::listen(function (QueryExecuted $query): void {
+                if (str_starts_with($query->sql, 'insert') && str_contains($query->sql, 'tally_sequences')) {
+                    usleep(100_000);
+                }
+            });
             time_sleep_until($at);
             app(PaymentConfirmer::class)->confirm($payment, $by);
-            // Hold the series, so the other one has to wait for it.
-            usleep(300_000);
-            DB::commit();
             $answer = (string) $payment->refresh()->receipt_number;
         } catch (Throwable $e) {
             $answer = $e::class.': '.$e->getMessage();

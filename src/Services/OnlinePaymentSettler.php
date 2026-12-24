@@ -27,6 +27,7 @@ use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Periods\DurationTerm;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Applies a provider's answer (verify call or webhook) to an online
@@ -61,7 +62,7 @@ class OnlinePaymentSettler
         }
 
         /** @var array{0: Payment, 1: ?string, 2: list<Subscription>} $outcome */
-        $outcome = $this->db->transaction(function () use ($payment, $result, $trusted, $reopen): array {
+        $outcome = Transaction::run($this->db, function () use ($payment, $result, $trusted, $reopen): array {
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             return [$locked, ...$this->decide($locked, $result, $trusted, $reopen)];
@@ -117,7 +118,7 @@ class OnlinePaymentSettler
      */
     public function abandon(Payment $payment, FailureReason $reason = FailureReason::Abandoned, array $details = []): Payment
     {
-        $failed = $this->db->transaction(function () use ($payment, $reason, $details): bool {
+        $failed = Transaction::run($this->db, function () use ($payment, $reason, $details): bool {
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status !== PaymentStatus::Pending) {
                 return false;
@@ -195,11 +196,11 @@ class OnlinePaymentSettler
             return;
         }
 
-        Log::warning('billing: provider amount or currency differs from the payment', [
+        $this->afterCommit(fn () => Log::warning('billing: provider amount or currency differs from the payment', [
             'payment_id' => $payment->getKey(),
             'expected' => [$payment->amount, $payment->currency],
             'reported' => [$result->amount, $result->currency],
-        ]);
+        ]));
 
         unset($meta['failure']);
         // The provider's own figure also replaces one typed by staff.
@@ -253,7 +254,7 @@ class OnlinePaymentSettler
         if ($draft === null) {
             // Money was taken but what it paid for is gone (deleted billable
             // or plan): confirm the payment, flag it for a person.
-            Log::warning('billing: confirmed online payment has nothing to cover', ['payment_id' => $payment->getKey()]);
+            $this->afterCommit(fn () => Log::warning('billing: confirmed online payment has nothing to cover', ['payment_id' => $payment->getKey()]));
             $payment->forceFill(['meta' => array_merge((array) $payment->meta, ['unallocated' => true])])->save();
         } else {
             $this->allocator->allocate($payment, $draft);
