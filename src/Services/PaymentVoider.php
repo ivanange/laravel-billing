@@ -16,6 +16,7 @@ use Ivanange\Billing\Exceptions\InvalidPaymentTransition;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Cancels a wrong or rejected payment and the cover it bought. Nothing is
@@ -46,7 +47,7 @@ class PaymentVoider
             throw BillingException::because('void_reason_required');
         }
 
-        $this->db->transaction(function () use (&$payment, $reason, $by): void {
+        Transaction::run($this->db, function () use ($payment, $reason, $by): void {
             // Locked so a concurrent confirm can't overwrite the void (or vice versa).
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
@@ -61,21 +62,22 @@ class PaymentVoider
                 throw InvalidPaymentTransition::because('not_voidable');
             }
 
-            $payment->setRawAttributes($locked->getAttributes(), true);
-            $payment->forceFill([
+            $locked->forceFill([
                 'status' => PaymentStatus::Void,
                 'voided_by' => $by?->getAuthIdentifier(),
                 'voided_at' => CarbonImmutable::now(),
                 'void_reason' => $reason,
             ])->save();
 
-            $periods = $payment->coveragePeriods()->get();
+            $periods = $locked->coveragePeriods()->get();
             Billing::query('coverage_period')->whereKey($periods->modelKeys())->update(['status' => PeriodStatus::Void->value]);
 
             Billing::query('subscription')
                 ->whereKey($periods->pluck('subscription_id')->unique()->all())
                 ->get()
                 ->each(fn (Subscription $subscription) => $this->ledger->refresh($subscription));
+
+            $payment->setRawAttributes($locked->getAttributes(), true);
         });
 
         $this->afterCommit(fn () => event(new PaymentVoided($payment)));

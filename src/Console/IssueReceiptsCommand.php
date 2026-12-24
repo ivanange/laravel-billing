@@ -11,6 +11,7 @@ use Ivanange\Billing\Billing;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Receipts\ReceiptIssuer;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * For payments confirmed before receipts existed. Oldest first, one
@@ -28,7 +29,7 @@ class IssueReceiptsCommand extends Command
 
         while (($ids = $this->without()->limit(200)->pluck('id'))->isNotEmpty()) {
             foreach ($ids as $id) {
-                $issued += $db->transaction(function () use ($id, $receipts): int {
+                $issued += Transaction::run($db, function () use ($id, $receipts): int {
                     $payment = $this->without()->whereKey($id)->lockForUpdate()->first();
 
                     if ($payment === null) {

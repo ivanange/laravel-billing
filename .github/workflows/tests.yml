@@ -116,6 +116,55 @@ jobs:
         env:
           BILLING_TEST_KEYS: uuid
 
+  mariadb:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # From 11.6.2 on, MariaDB refuses a conflicting change instead of waiting.
+        mariadb: ['10.11', '11.8', '12.3']
+    name: MariaDB ${{ matrix.mariadb }} – PHP 8.4 – Laravel 13.*
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: billing_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: mariadb
+      EXPECTED_DB_DRIVER: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: billing_ci
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, intl, pdo_mysql
+          coverage: none
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+        run: |
+          composer require "illuminate/support:13.*" "orchestra/testbench:11.*" --no-interaction --no-update --dev
+          composer update --prefer-dist --no-interaction --no-progress
+      - name: Tests
+        run: vendor/bin/phpunit
+      - name: Tests with UUID keys
+        run: vendor/bin/phpunit
+        env:
+          BILLING_TEST_KEYS: uuid
+
   pgsql:
     runs-on: ubuntu-latest
     name: PostgreSQL 17 – PHP 8.4 – Laravel 13.*

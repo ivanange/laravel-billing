@@ -6,6 +6,8 @@ The rest of what changed is in the [changelog](CHANGELOG.md).
 
 ### Before you deploy
 
+On Laravel 12, update to 12.29 or later first.
+
 1. **Receipts.** Every confirmed payment above zero now gets a receipt number. Ask your accountant which format and seller details you need, then set `billing.receipts`. If you published the config file, add this section to it. For PDF files, run `composer require dompdf/dompdf`.
 2. **Table names.** The tables are renamed from `billing_*` to `tally_*`. Update any code, test, report or raw query of yours that names one of these tables: `billing_gateway_instances`, `billing_calendars`, `billing_calendar_periods`, `billing_plans`, `billing_plan_prices`, `billing_subscriptions`, `billing_coverage_periods`, `billing_payments`, `billing_payment_allocations`. Code that uses the package's models needs no change. The config file, routes, abilities and commands keep their names.
 3. **Payment statuses.** Add `PaymentStatus::AmountToCheck` to any `match` on `PaymentStatus`. A payment with a wrong amount no longer fires `PaymentFailed` or gets the reason `amount_mismatch`: listen for `PaymentAmountToCheck`. The old reason stays for payments that already have it.

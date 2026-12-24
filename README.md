@@ -122,6 +122,14 @@ These drivers are built in; only `omnipay/common` is needed. Register `NotchPayP
 - **NotchPay.** Enter the public key, the private key (needed only for refunds) and the webhook *hash key*. Point NotchPay's webhook at `/billing/webhooks/{gateway id}`. Payers enter their phone number and pay with MTN MoMo or Orange Money, in XAF.
 - **Hubtel.** Enter the API ID and API key, and set the merchant (collection) account number. **Ask Hubtel to whitelist your server IPs**: the status API that confirms payments rejects other IPs. Hubtel callbacks are unsigned, so the package only treats them as a cue to re-check the status with Hubtel.
 
+**Your own transactions.** When the database refuses a transaction because of another one at the same moment, the package starts its own again. Inside a transaction of yours it cannot, because your work was undone too. Let Laravel start yours again:
+
+```php
+DB::transaction(fn () => app(PaymentRecorder::class)->record($draft, $user), attempts: 10);
+```
+
+This matters most on MariaDB 11.6.2 or later, which refuses more often by default. Your closure may run several times, so do not send anything or call a provider in it.
+
 **Rate limits** for webhooks and pay pages are keyed by client IP. Behind a load balancer, configure Laravel's trusted proxies so `$request->ip()` is the real client.
 
 **Refund events.** Refunds started from the provider's dashboard are not synced yet; refund from Filament instead.

@@ -19,6 +19,7 @@ use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Gateways\Providers\OfflineProvider;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Records a payment and the cover it buys, for one billable or a group,
@@ -41,7 +42,7 @@ class PaymentRecorder
         $this->validate($draft);
         $confirmNow = ! $this->config->get('billing.confirmation.second_person', false);
 
-        [$payment, $subscriptions] = $this->db->transaction(function () use ($draft, $by, $confirmNow): array {
+        [$payment, $subscriptions] = Transaction::run($this->db, function () use ($draft, $by, $confirmNow): array {
             $this->guardReference($draft);
             $payment = $this->createPayment($draft, $by);
 

@@ -28,6 +28,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 - **Subscriptions can be cancelled, resumed and moved to another plan.** A payment confirmed on a cancelled subscription now resumes it, unless the payment was created before `cancelled_at`. `Subscription::graceEndsOn()` reads the grace end stored on the period.
 - **A wrong amount no longer fails the payment.** When the provider says "paid" with another amount or currency, or an amount that cannot be read, the payment becomes `PaymentStatus::AmountToCheck` ("Paid, amount to check") instead of `Failed`. Staff accept the amount or close the payment.
 - **The tables are renamed from `billing_*` to `tally_*`**, so they cannot clash with an app's own billing tables. Every row is kept.
+- **Laravel 12 apps need 12.29 or later.** Earlier versions do not recognise MariaDB's "Record has changed since last read" error.
 - **`guzzlehttp/psr7` 1.x is refused.** Every online checkout failed with it. Laravel apps normally have 2.x already.
 - **Removed the app-specific migration dry run.** `billing:kompass-dry-run`, `Migration\KompassInspector` and `docs/KOMPASS_MIGRATION.md` are gone. They read one app's legacy tables; that tool now lives in that app. The package ships no import.
 - **Typed amounts are read exactly, or refused.** They no longer go through a float, so large amounts are not off by one. `12,50` is now read as 12.50. Exponents (`1e3`), a leading `+`, and three digits after a comma or, unless the currency has three decimals, after a point (`1,250`, `1.000`) are refused. The amount fields are now text fields with a decimal keyboard, because some browsers drop the comma from a number field. Amounts sent by a provider still accept any number of zeros after the point (`12.000` is 12). The translation `ui.price.amount_decimals` moved to `errors.amount_decimals`.
@@ -79,6 +80,7 @@ While the version is 0.x, a minor release may break existing apps; such changes 
 
 ### Fixed
 
+- On MariaDB 11.6.2 or later, one of two payments confirmed at the same moment could fail. The package now starts its transaction again. If you call it inside your own transaction, see "Your own transactions" in the README.
 - A signed pay link whose id cannot be a key of that billable (text for an integer key, a number for a UUID) answers 404. On PostgreSQL it was a server error.
 - So does a proof address with a value that cannot be a payment key, and a webhook address with a number that is too large. Both could be a server error.
 - Rolling back `2026_11_11_000001` failed on MySQL ("needed in a foreign key constraint").

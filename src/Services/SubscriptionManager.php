@@ -22,6 +22,7 @@ use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
 use Ivanange\Billing\Support\SubscriptionFamily;
+use Ivanange\Billing\Support\Transaction;
 
 /**
  * Stops, resumes and changes subscriptions. Payments are never touched:
@@ -55,7 +56,7 @@ class SubscriptionManager
     /** Cover cut by cancelNow() is not restored. */
     public function resume(Subscription $subscription): Subscription
     {
-        $this->db->transaction(function () use ($subscription): void {
+        Transaction::run($this->db, function () use ($subscription): void {
             $family = SubscriptionFamily::around($subscription, lock: true);
             $current = $family->current($subscription);
 
@@ -84,7 +85,7 @@ class SubscriptionManager
      */
     public function changePlan(Subscription $subscription, Plan $to, bool $now = false, ?string $reason = null, ?Authenticatable $by = null): Subscription
     {
-        [$new, $unused] = $this->db->transaction(function () use ($subscription, $to, $now, $reason, $by): array {
+        [$new, $unused] = Transaction::run($this->db, function () use ($subscription, $to, $now, $reason, $by): array {
             $family = SubscriptionFamily::around($subscription, lock: true);
             $old = $family->current($subscription);
             $this->guardChange($old, $to, $family->onPlan($to));
@@ -143,7 +144,7 @@ class SubscriptionManager
 
     private function stop(Subscription $subscription, ?string $reason, ?Authenticatable $by, bool $now): Subscription
     {
-        $this->db->transaction(function () use ($subscription, $reason, $by, $now): void {
+        Transaction::run($this->db, function () use ($subscription, $reason, $by, $now): void {
             $family = SubscriptionFamily::around($subscription, lock: true);
             $current = $family->current($subscription);
 

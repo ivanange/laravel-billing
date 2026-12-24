@@ -39,6 +39,7 @@ use Ivanange\Billing\Periods\RangeTerm;
 use Ivanange\Billing\Periods\Term;
 use Ivanange\Billing\Services\PaymentRecorder;
 use Ivanange\Billing\Support\Money;
+use Ivanange\Billing\Support\Transaction;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
@@ -76,7 +77,7 @@ final class RecordPaymentForm
             $draft = self::draft(['proof' => $proof] + $data, $billables);
             // In our own transaction the recorder's events wait for our commit,
             // so $payment is known before a failing listener can throw.
-            app(ConnectionInterface::class)->transaction(function () use ($draft, &$payment): void {
+            Transaction::run(app(ConnectionInterface::class), function () use ($draft, &$payment): void {
                 $payment = app(PaymentRecorder::class)->record($draft, auth()->user());
             });
         } catch (Throwable $e) {

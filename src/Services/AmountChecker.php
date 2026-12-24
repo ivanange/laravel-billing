@@ -19,6 +19,7 @@ use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Models\Plan;
 use Ivanange\Billing\Models\Subscription;
 use Ivanange\Billing\Services\Concerns\DispatchesAfterCommit;
+use Ivanange\Billing\Support\Transaction;
 use Throwable;
 
 /**
@@ -50,7 +51,7 @@ class AmountChecker
     public function accept(Payment $payment, ?Authenticatable $by, ?int $amount = null, ?string $currency = null): Payment
     {
         /** @var array{0: Payment, 1: list<Subscription>|null} $outcome */
-        $outcome = $this->db->transaction(function () use ($payment, $by, $amount, $currency): array {
+        $outcome = Transaction::run($this->db, function () use ($payment, $by, $amount, $currency): array {
             $locked = Billing::query('payment')->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== PaymentStatus::AmountToCheck) {

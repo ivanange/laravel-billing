@@ -17,6 +17,7 @@ use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Exceptions\GatewayNotOffered;
 use Ivanange\Billing\Models\Payment;
 use Ivanange\Billing\Support\SubscriptionFamily;
+use Ivanange\Billing\Support\Transaction;
 use Throwable;
 
 /** What online and in-person checkout have in common. */
@@ -45,7 +46,7 @@ trait StartsCheckouts
     /** @param  array<string, mixed>  $meta  added to what the checkout records */
     private function createPending(CheckoutRequest $request, string $formerPlanError, array $meta = []): Payment
     {
-        return $this->db->transaction(function () use ($request, $formerPlanError, $meta): Payment {
+        return Transaction::run($this->db, function () use ($request, $formerPlanError, $meta): Payment {
             // Locked: a plan change at this moment comes either before, and
             // refuses this checkout, or after a payment that already exists.
             $family = SubscriptionFamily::of($request->billable, lock: true);
