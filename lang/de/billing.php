@@ -366,7 +366,7 @@ return [
             'change_when' => 'Wann',
             'change_at_end' => 'Wenn die aktuelle Abdeckung endet',
             'change_now' => 'Jetzt',
-            'change_now_help' => 'Die Abdeckung im aktuellen Tarif endet heute. Der ungenutzte Teil wird nicht gutgeschrieben.',
+            'change_now_help' => 'Die laufende Abdeckung endet heute, auch wenn sie in einem früheren Tarif bezahlt wurde. Bereits bezahlte Abdeckung im neuen Tarif bleibt erhalten. Der ungenutzte Teil wird nicht gutgeschrieben.',
             'states' => [
                 'active' => 'Aktiv',
                 'grace' => 'In Kulanzzeit',

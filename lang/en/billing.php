@@ -366,7 +366,7 @@ return [
             'change_when' => 'When',
             'change_at_end' => 'When the current cover ends',
             'change_now' => 'Now',
-            'change_now_help' => 'Cover on the current plan ends today. The unused part is not credited.',
+            'change_now_help' => 'The cover running now ends today, even if it was paid on a former plan. Cover already paid on the new plan is kept. The unused part is not credited.',
             'states' => [
                 'active' => 'Active',
                 'grace' => 'In grace',

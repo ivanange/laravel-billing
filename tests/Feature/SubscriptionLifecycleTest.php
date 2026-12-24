@@ -235,6 +235,64 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertSame('2026-03-21', $this->periods($new)[0][1]);
     }
 
+    public function test_cancelling_now_ends_the_cover_continued_from_the_former_plan(): void
+    {
+        Event::fake([SubscriptionCancelled::class]);
+        $old = $this->paid();
+        $new = $this->manager()->changePlan($old, $this->plan(['name' => 'B']));
+        $this->on('2026-03-20');
+        $this->assertTrue($new->hasCoverLeft());
+
+        $this->manager()->cancelNow($new);
+
+        $this->assertSame([['paid', '2026-03-10', '2026-03-20', '2026-03-20']], $this->periods($old));
+        $this->assertSame('2026-03-20', $old->refresh()->paid_until->toDateString());
+        $this->assertFalse($new->hasCoverLeft());
+        Event::assertDispatched(SubscriptionCancelled::class, fn (SubscriptionCancelled $e): bool => $e->subscription->is($new) && $e->coverEnded);
+    }
+
+    public function test_changing_at_once_from_an_unpaid_plan_ends_and_counts_the_cover_it_continues(): void
+    {
+        Event::fake([SubscriptionSwitched::class]);
+        $member = $this->member();
+        $onA = $this->paid($member);
+        $onB = $this->manager()->changePlan($onA, $this->plan(['name' => 'B']));
+        $this->on('2026-03-20');
+        $c = $this->plan(['name' => 'C']);
+
+        $onC = $this->manager()->changePlan($onB, $c, now: true);
+
+        $this->assertSame([['paid', '2026-03-10', '2026-03-20', '2026-03-20']], $this->periods($onA));
+        Event::assertDispatched(SubscriptionSwitched::class, fn (SubscriptionSwitched $e): bool => $e->to->is($onC) && $e->unusedAmount === 322);
+        $this->paid($member, $c);
+        $this->assertSame('2026-03-21', $this->periods($onC)[0][1]);
+    }
+
+    public function test_going_back_at_once_keeps_what_was_paid_on_that_plan(): void
+    {
+        Event::fake([SubscriptionSwitched::class]);
+        $onA = $this->paid();
+        $onB = $this->manager()->changePlan($onA, $this->plan(['name' => 'B']));
+
+        $again = $this->manager()->changePlan($onB, $onA->plan, now: true);
+
+        $this->assertSame([['paid', '2026-03-10', '2026-04-09', '2026-04-09']], $this->periods($again));
+        $this->assertSame('2026-04-09', $again->paid_until->toDateString());
+        Event::assertDispatched(SubscriptionSwitched::class, fn (SubscriptionSwitched $e): bool => $e->to->is($onA) && $e->unusedAmount === 0);
+    }
+
+    public function test_ending_cover_never_touches_a_former_plan_that_is_active_again(): void
+    {
+        $onA = $this->paid();
+        $onB = $this->manager()->changePlan($onA, $this->plan(['name' => 'B']));
+        $this->manager()->cancel($onB);
+        $this->manager()->resume($onA);
+
+        $this->assertFalse($onB->hasCoverLeft());
+        $this->assertRefused('already_cancelled', fn () => $this->manager()->cancelNow($onB));
+        $this->assertSame('2026-04-09', $this->periods($onA)[0][2]);
+    }
+
     public function test_going_back_reuses_the_first_subscription_and_never_loops(): void
     {
         $member = $this->member();

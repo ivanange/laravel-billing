@@ -22,6 +22,8 @@ Today is the last covered day.
 
 Payments and allocations do not change, because the money was received. A cut period is skipped when a plan's grace days are recalculated, and the grace end is read from the period instead of being computed from the plan.
 
+After a plan change that is not paid yet, the cover still running belongs to the former plan. "Now" ends that cover too, and its unused part is counted. Two covers are never ended this way: the one paid on the plan the customer goes back to, and the one of a former plan that is active again.
+
 ### 3. Resuming
 
 `resume` works only on a cancelled subscription, otherwise it throws `SubscriptionNotResumable`. Cover that was cut is not restored.

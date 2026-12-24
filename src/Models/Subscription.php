@@ -133,10 +133,11 @@ class Subscription extends Model
         return SubscriptionFamily::around($this)->lastPeriod($this);
     }
 
-    /** Paid days or grace after today: what "cancel now" would end. */
+    /** Paid days or grace after today, here or continued from a former plan: what "cancel now" would end. */
     public function hasCoverLeft(): bool
     {
-        return $this->coveragePeriods()->getQuery()
+        return Billing::query('coverage_period')
+            ->whereIn('subscription_id', SubscriptionFamily::around($this)->continued($this)->modelKeys())
             ->where('status', PeriodStatus::Paid->value)
             ->where('grace_ends_on', '>', CarbonImmutable::today())
             ->exists();

@@ -366,7 +366,7 @@ return [
             'change_when' => 'Quand',
             'change_at_end' => 'À la fin de la couverture actuelle',
             'change_now' => 'Maintenant',
-            'change_now_help' => 'La couverture de la formule actuelle s’arrête aujourd’hui. La part non utilisée n’est pas créditée.',
+            'change_now_help' => 'La couverture en cours s’arrête aujourd’hui, même payée sur une ancienne formule. Celle déjà payée sur la nouvelle formule est conservée. La part non utilisée n’est pas créditée.',
             'states' => [
                 'active' => 'Actif',
                 'grace' => 'En délai de grâce',
