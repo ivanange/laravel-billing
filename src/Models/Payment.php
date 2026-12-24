@@ -43,6 +43,10 @@ use Ivanange\Billing\Support\Money;
  * @property CarbonImmutable|null $refund_resolved_at
  * @property int|string|null $refund_resolved_by
  * @property 'refunded'|'not_refunded'|null $refund_resolution
+ * @property string|null $receipt_number
+ * @property CarbonImmutable|null $receipt_issued_at
+ * @property array<string, mixed>|null $receipt what the receipt said when it was issued
+ * @property CarbonImmutable|null $confirmed_at
  * @property array<string, mixed>|null $meta
  * @property GatewayInstance $gatewayInstance
  */
@@ -68,6 +72,8 @@ class Payment extends Model
             'refunded_at' => 'immutable_datetime',
             'refund_started_at' => 'immutable_datetime',
             'refund_resolved_at' => 'immutable_datetime',
+            'receipt_issued_at' => 'immutable_datetime',
+            'receipt' => 'array',
             'meta' => 'array',
         ];
     }

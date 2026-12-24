@@ -14,6 +14,7 @@ use Ivanange\Billing\Enums\FailureReason;
 use Ivanange\Billing\Enums\PaymentStatus;
 use Ivanange\Billing\Exceptions\GatewayError;
 use Ivanange\Billing\Models\Payment;
+use Ivanange\Billing\Receipts\ReceiptLinks;
 use Ivanange\Billing\Services\OnlinePaymentSettler;
 use Throwable;
 
@@ -26,7 +27,7 @@ class PaymentReturnController
 {
     public function __construct(private readonly ViewFactory $views) {}
 
-    public function __invoke(string $reference, OnlinePaymentSettler $settler): Response
+    public function __invoke(string $reference, OnlinePaymentSettler $settler, ReceiptLinks $receipts): Response
     {
         $payment = Billing::query('payment')->where('reference', $reference)->firstOrFail();
         abort_unless($payment->isOnline(), 404);
@@ -49,7 +50,7 @@ class PaymentReturnController
             }
         }
 
-        return response($this->views->make('billing::pay.result', ['payment' => $payment->refresh(), 'checked' => $checked]))
+        return response($this->views->make('billing::pay.result', ['payment' => $payment->refresh(), 'checked' => $checked, 'receiptUrl' => $receipts->make($payment)]))
             ->withHeaders(PayLinkController::PRIVATE_HEADERS);
     }
 

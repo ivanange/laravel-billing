@@ -166,7 +166,37 @@ return [
         ],
     ],
 
+    'receipt' => [
+        'title' => 'Receipt',
+        'number' => 'Receipt number',
+        'issued' => 'Issued on :date',
+        'tax_number' => 'Tax number: :number',
+        'payer' => 'Received from',
+        'paid_on' => 'Paid on',
+        'method' => 'Method',
+        'reference' => 'Reference',
+        'for' => 'For',
+        'amount' => 'Amount',
+        'total' => 'Total paid',
+        'dates' => ':start to :end',
+        'payment' => 'Payment',
+        'refunded' => 'Refunded on :date',
+        'void' => 'Void',
+        'open' => 'Open the receipt',
+        'download' => 'Download PDF',
+        'copy' => 'Copy the payer’s link',
+        'copied' => 'Copied',
+        'payer_help' => 'Anyone with this link can see the receipt until :date.',
+        'mail' => [
+            'subject' => 'Receipt :number – :seller',
+            'line' => ':seller received your payment of :amount. Thank you!',
+            'action' => 'See the receipt',
+            'until' => 'This link works until :date.',
+        ],
+    ],
+
     'console' => [
+        'receipts_issued' => 'Receipts issued: :count.',
         'reconciled' => 'Online payments checked: :confirmed confirmed, :failed failed, :to_check with an amount to check, :pending still pending, :errors could not be checked.',
     ],
 

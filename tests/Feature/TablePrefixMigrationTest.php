@@ -90,7 +90,7 @@ class TablePrefixMigrationTest extends TestCase
         foreach (self::TABLES as $table) {
             $rows[$table] = DB::table($prefix.$table)->orderBy('id')->get()
                 // Added by a later migration than v0.2.0, and empty.
-                ->map(fn (object $row): array => array_filter((array) $row, fn (string $column): bool => ! in_array($column, ['cancelled_at', 'cancelled_by', 'cancel_reason', 'switched_from_id', 'original_ends_on', 'expected_amount', 'refund_started_at', 'refund_resolved_at', 'refund_resolved_by', 'refund_resolution'], true), ARRAY_FILTER_USE_KEY))
+                ->map(fn (object $row): array => array_filter((array) $row, fn (string $column): bool => ! in_array($column, ['receipt_number', 'receipt_issued_at', 'receipt', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'switched_from_id', 'original_ends_on', 'expected_amount', 'refund_started_at', 'refund_resolved_at', 'refund_resolved_by', 'refund_resolution'], true), ARRAY_FILTER_USE_KEY))
                 ->all();
         }
 
@@ -164,7 +164,7 @@ class TablePrefixMigrationTest extends TestCase
         $this->migrate();
         $structure = $this->structure();
 
-        $this->rollBack(3);
+        $this->rollBack(4);
         $this->assertTables('billing_', absent: 'tally_');
         $this->assertSame($before, $this->rows('billing_'));
 
@@ -229,7 +229,7 @@ class TablePrefixMigrationTest extends TestCase
     {
         $this->migrate();
 
-        $this->rollBack(7);
+        $this->rollBack(8);
 
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable("tally_{$table}") || Schema::hasTable("billing_{$table}"), $table);

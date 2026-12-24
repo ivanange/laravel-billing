@@ -166,7 +166,37 @@ return [
         ],
     ],
 
+    'receipt' => [
+        'title' => 'Reçu',
+        'number' => 'Numéro de reçu',
+        'issued' => 'Émis le :date',
+        'tax_number' => 'Numéro fiscal : :number',
+        'payer' => 'Reçu de',
+        'paid_on' => 'Payé le',
+        'method' => 'Mode de paiement',
+        'reference' => 'Référence',
+        'for' => 'Pour',
+        'amount' => 'Montant',
+        'total' => 'Total payé',
+        'dates' => 'Du :start au :end',
+        'payment' => 'Paiement',
+        'refunded' => 'Remboursé le :date',
+        'void' => 'Annulé',
+        'open' => 'Ouvrir le reçu',
+        'download' => 'Télécharger le PDF',
+        'copy' => 'Copier le lien du payeur',
+        'copied' => 'Copié',
+        'payer_help' => 'Toute personne ayant ce lien peut voir le reçu jusqu’au :date.',
+        'mail' => [
+            'subject' => 'Reçu :number – :seller',
+            'line' => ':seller a reçu votre paiement de :amount. Merci !',
+            'action' => 'Voir le reçu',
+            'until' => 'Ce lien fonctionne jusqu’au :date.',
+        ],
+    ],
+
     'console' => [
+        'receipts_issued' => 'Reçus émis : :count.',
         'reconciled' => 'Paiements en ligne vérifiés : :confirmed confirmés, :failed échoués, :to_check avec un montant à vérifier, :pending encore en attente, :errors non vérifiables.',
     ],
 

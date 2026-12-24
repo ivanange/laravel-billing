@@ -1,6 +1,7 @@
 <?php
 
 use Ivanange\Billing\Gateways\Providers\OfflineProvider;
+use Ivanange\Billing\Receipts\DompdfReceiptRenderer;
 
 return [
 
@@ -111,6 +112,29 @@ return [
     'webhooks' => [
         /* Requests per minute per IP. */
         'rate_limit' => 120,
+    ],
+
+    /*
+    | A receipt is issued for every confirmed payment above zero. Ask your
+    | accountant about the number format before the first real one.
+    */
+    'receipts' => [
+        /* {seq} is required ({seq:6} = six digits). With {year}, numbers restart each year. */
+        'number_format' => 'RCT-{year}-{seq:6}',
+        /* What is printed on it, copied when the receipt is issued. The name defaults to the app's. */
+        'seller' => [
+            'name' => null,
+            'address' => null,
+            'tax_number' => null,
+            /* Full path of a PNG, JPEG, GIF or WebP file, at most 1 MB. */
+            'logo' => null,
+        ],
+        /* How long the payer's link works, counted from the day the receipt was issued. */
+        'link_days' => 30,
+        /* Email the payer a link when a payment is confirmed. */
+        'notify_payer' => false,
+        /* Makes the PDF. The default needs dompdf/dompdf; without it, or with null, receipts are pages only. */
+        'renderer' => DompdfReceiptRenderer::class,
     ],
 
     /*

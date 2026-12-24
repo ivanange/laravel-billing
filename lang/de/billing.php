@@ -166,7 +166,37 @@ return [
         ],
     ],
 
+    'receipt' => [
+        'title' => 'Quittung',
+        'number' => 'Quittungsnummer',
+        'issued' => 'Ausgestellt am :date',
+        'tax_number' => 'Steuernummer: :number',
+        'payer' => 'Erhalten von',
+        'paid_on' => 'Bezahlt am',
+        'method' => 'Zahlungsart',
+        'reference' => 'Referenz',
+        'for' => 'Für',
+        'amount' => 'Betrag',
+        'total' => 'Insgesamt bezahlt',
+        'dates' => ':start bis :end',
+        'payment' => 'Zahlung',
+        'refunded' => 'Erstattet am :date',
+        'void' => 'Storniert',
+        'open' => 'Quittung öffnen',
+        'download' => 'PDF herunterladen',
+        'copy' => 'Link für den Zahler kopieren',
+        'copied' => 'Kopiert',
+        'payer_help' => 'Wer diesen Link hat, kann die Quittung bis zum :date sehen.',
+        'mail' => [
+            'subject' => 'Quittung :number – :seller',
+            'line' => ':seller hat Ihre Zahlung über :amount erhalten. Vielen Dank!',
+            'action' => 'Quittung ansehen',
+            'until' => 'Dieser Link funktioniert bis zum :date.',
+        ],
+    ],
+
     'console' => [
+        'receipts_issued' => 'Ausgestellte Quittungen: :count.',
         'reconciled' => 'Online-Zahlungen geprüft: :confirmed bestätigt, :failed fehlgeschlagen, :to_check mit zu prüfendem Betrag, :pending noch offen, :errors nicht prüfbar.',
     ],
 
